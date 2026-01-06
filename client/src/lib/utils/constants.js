@@ -1,0 +1,110 @@
+/**
+ * Application Constants
+ * Centralized configuration for the application
+ */
+
+// API Configuration
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+
+// API Endpoints
+export const API_ENDPOINTS = {
+  AUTH: {
+    REGISTER: '/auth/register',
+    LOGIN: '/auth/login',
+    LOGOUT: '/auth/logout',
+    PROFILE: '/auth/profile',
+    REFRESH_TOKEN: '/auth/refresh-token',
+    CHANGE_PASSWORD: (id) => `/auth/change-password/${id}`,
+  },
+  USERS: {
+    BASE: '/users',
+    BY_ID: (id) => `/users/${id}`,
+  },
+};
+
+// User Roles
+export const USER_ROLES = {
+  ADMIN: 'admin',
+  TEACHER: 'teacher',
+  STUDENT: 'student',
+};
+
+// Role Display Names
+export const ROLE_LABELS = {
+  [USER_ROLES.ADMIN]: 'Administrator',
+  [USER_ROLES.TEACHER]: 'Teacher',
+  [USER_ROLES.STUDENT]: 'Student',
+};
+
+// Local Storage Keys
+export const USER_KEY = 'user_data';
+
+// HTTP Status Codes
+export const HTTP_STATUS = {
+  OK: 200,
+  CREATED: 201,
+  BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+  UNPROCESSABLE_ENTITY: 422,
+  INTERNAL_SERVER_ERROR: 500,
+};
+
+// Error Messages
+export const ERROR_MESSAGES = {
+  NETWORK_ERROR: 'Network error. Please check your connection.',
+  UNAUTHORIZED: 'Your session has expired. Please login again.',
+  FORBIDDEN: 'You do not have permission to access this resource.',
+  SERVER_ERROR: 'Something went wrong. Please try again later.',
+  INVALID_CREDENTIALS: 'Invalid email or password.',
+  VALIDATION_ERROR: 'Please check your input and try again.',
+  UNKNOWN_ERROR: 'An unexpected error occurred.',
+};
+
+// Success Messages
+export const SUCCESS_MESSAGES = {
+  LOGIN: 'Login successful!',
+  LOGOUT: 'Logged out successfully.',
+  REGISTER: 'Registration successful! Please login.',
+  PASSWORD_CHANGED: 'Password changed successfully.',
+  PROFILE_UPDATED: 'Profile updated successfully.',
+};
+
+// Validation Rules
+export const VALIDATION = {
+  EMAIL_REGEX: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+  PASSWORD_MIN_LENGTH: 6,
+  PASSWORD_MAX_LENGTH: 50,
+  NAME_MIN_LENGTH: 2,
+  NAME_MAX_LENGTH: 50,
+};
+
+// Route Paths
+export const ROUTES = {
+  HOME: '/',
+  LOGIN: '/login',
+  REGISTER: '/register',
+  DASHBOARD: '/dashboard',
+  PROFILE: '/profile',
+  USERS: '/users',
+  STUDENTS: '/students',
+};
+
+// Protected Routes (require authentication)
+export const PROTECTED_ROUTES = [
+  ROUTES.DASHBOARD,
+  ROUTES.PROFILE,
+  ROUTES.USERS,
+  ROUTES.STUDENTS,
+];
+
+// Public Routes (accessible without authentication)
+export const PUBLIC_ROUTES = [
+  ROUTES.LOGIN,
+  ROUTES.REGISTER,
+];
+
+// Request Timeout (milliseconds)
+export const REQUEST_TIMEOUT = 30000; // 30 seconds
