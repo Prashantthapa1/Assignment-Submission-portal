@@ -9,7 +9,7 @@ export const generateAccessToken = (payload: TokenPayload): string => {
         payload as TokenPayload,
         env.JWT_SECRET as string,
         {
-            expiresIn: '15m',
+            expiresIn: '1hr',
             // token will be signed and verified using the HMAC SHA-256 algorith and a shared secret key
             algorithm: 'HS256',
         }

@@ -1,4 +1,4 @@
-import { uuid, z } from 'zod';
+import { z } from 'zod';
 
 const uuidSchema = z.string().uuid("Invalid id format");
 
@@ -114,7 +114,7 @@ export const listAssignmentSchema = z.object({
         
         // filters
         status: assignmentStatusSchema.optional(),
-        teacher_id: uuidSchema,
+        teacher_id: uuidSchema.optional(),
         search: z.string().max(100, 'Search query too long').optional().transform((val) => val?.trim()),
         
         // Date filters
@@ -126,8 +126,8 @@ export const listAssignmentSchema = z.object({
             .transform((val) => val === "true"),
 
         // Sorting
-        sortBy: z.enum(['title', 'due_date', 'created_at']).optional().default('created_at'),
-        sortOrder: z.enum(['ASC', 'DESC']).optional().default('DESC')         
+        sortBy: sortFieldSchema,
+        sortOrder: sortOrderSchema,         
     }),
 });
 

@@ -14,7 +14,7 @@ import {
     UpdateAssignmentDTO 
 } from "@/types/assignments.types";
 
-export class AssignmentRepository extends BaseRepository<Assignment> {
+class AssignmentRepository extends BaseRepository<Assignment> {
     constructor() {
         super('assignments');
     }
@@ -32,7 +32,8 @@ export class AssignmentRepository extends BaseRepository<Assignment> {
         `;
 
         await db.execute(sql, [
-            id, data.title,
+            id, 
+            data.title,
             data.description || null,
             teacherId, 
             new Date(data.due_date),
@@ -132,7 +133,14 @@ export class AssignmentRepository extends BaseRepository<Assignment> {
         const safeSortOrder = sort_order === 'ASC' ? 'ASC' : 'DESC';
 
         // get total count
-        const total = await this.count(whereClause, params);
+        const countSql = `
+            SELECT COUNT(*) as total 
+            FROM assignments a
+            INNER JOIN users u ON a.teacher_id = u.id
+            ${whereClause}
+        `;
+        const countRows = await db.query<(RowDataPacket & { total: number })[]>(countSql, params);
+        const total = countRows[0]?.total || 0;
 
         const offset = (page - 1) * limit;
         const dataSql = `
@@ -231,14 +239,14 @@ export class AssignmentRepository extends BaseRepository<Assignment> {
         const sql = `UPDATE assignments SET ${fields.join(', ')} WHERE id=?`;
         values.push(id);
 
-        await db.execute(sql, values);
+        await db.execute(sql, values); // or [...values, id];
         return this.findAssignmentById(id);
     }
 
     // update assignment status
     async updateStatus(id: string, status: AssignmentStatus): Promise<boolean> {
         const sql = 'UPDATE assignments SET status=? WHERE id=?';
-        const result = await db.execute(sql, [id]);
+        const result = await db.execute(sql, [status, id]);
         return result.affectedRows > 0;
     }
 

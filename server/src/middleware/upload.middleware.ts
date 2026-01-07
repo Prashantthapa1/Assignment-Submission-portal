@@ -7,7 +7,7 @@ import { ApiError } from "@/utils/ApiError";
 // allowed file types by category
 const ALLOWED_FILE_TYPES = {
     assignments: [
-        'application/pdg',
+        'application/pdf',
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -182,8 +182,8 @@ export const requireFile = (
     _res: Response,
     next: NextFunction
 ): void => {
-    if(!req.files || (Array.isArray(req.files) && req.files.length === 0)) {
-        next(ApiError.badRequest('At least one file is required'));
+    if(!req.file) {
+        next(ApiError.badRequest('File is required'));
         return;
     }
     next();

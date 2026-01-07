@@ -1,4 +1,5 @@
 import express, { Application } from 'express';
+import '@/types/express.types';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';

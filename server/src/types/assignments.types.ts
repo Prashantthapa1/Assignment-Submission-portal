@@ -1,3 +1,5 @@
+import { UserRole } from "./user.types";
+
 export type AssignmentStatus = 'draft' | 'published' | 'closed';
 export type AssignmentSortField = 'title' | 'due_date' | 'created_at' | 'max_score' | 'status';
 
@@ -51,12 +53,11 @@ export interface CreateAssignmentDTO {
 };
 
 export interface UpdateAssignmentDTO {
-    title?: string;
-    description?: string;
-    due_date?: Date;
-    max_score?: string;
+  title?: string;
+  description?: string;
+  due_date?: Date | string;
+  max_score?: string;
 };
-
 
 export interface UpdateAssignmentStatusDTO {
   status: AssignmentStatus;
@@ -82,17 +83,6 @@ export interface AssignmentFilters {
   sort_order?: 'ASC' | 'DESC';
 };
 
-export interface AssignmentResponse {
-  assignment: AssignmentWithTeacher;
-};
-
-// export interface AssignmentListResponse {
-//   assignments: AssignmentSummary[];
-//   pagination: {
-//     page: number
-//   }
-// }
-
 // SERVICE LAYER
 export interface CreateAssignmentInput {
   teacher_id: string;
@@ -103,30 +93,29 @@ export interface CreateAssignmentInput {
 export interface UpdateAssignmentInput {
   assignment_id: string;
   user_id: string;
-  user_role: string;
+  user_role: UserRole;
   data: UpdateAssignmentDTO;
 };
 
 export interface UpdateAssignmentFileInput {
   assignment_id: string;
   user_id: string;
-  user_role: string;
+  user_role: UserRole;
   file: Express.Multer.File;
 };
 
 export interface DeleteAssignmentInput {
   assignment_id: string;
   user_id: string;
-  user_role: string;
+  user_role: UserRole;
 };
 
 
 // PERMISSION CHECKS
-
 export interface AssignmentOwnershipCheck {
   assignment_id: string;
   user_id: string;
-  user_role: string;
+  user_role: UserRole;
 };
 
 // STATISTICS (USEFUL IN DASHBOARD)

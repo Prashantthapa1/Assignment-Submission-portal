@@ -16,13 +16,13 @@ const envSchema = z.object({
     
     // JWT SECRET
     JWT_SECRET: z.string().min(32),
-    JWT_EXPIRES_IN: z.string().default('15m'),
+    JWT_EXPIRES_IN: z.string().default('1hr'),
     JWT_REFRESH_SECRET: z.string().min(32),
     JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
 
-    // Email
+    // Mail
     EMAIL_PROVIDER: z.enum(['gmail', 'outlook', 'mailtrap', 'custom']).default('custom'),
-    SMTP_HOST: z.string().optional,
+    SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.string().optional(),
     SMTP_SECURE: z.string().optional(),
     SMTP_USER: z.string(),

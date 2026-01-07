@@ -233,7 +233,7 @@ class AssignmentService{
         userRole: UserRole
     ): Promise<AssignmentWithTeacher> {
         // Check assignment exists
-        const assignment = await assignmentRepository.findById(assignmentId);
+        const assignment = await assignmentRepository.findAssignmentById(assignmentId);
         if (!assignment) {
         throw ApiError.notFound('Assignment');
         }
