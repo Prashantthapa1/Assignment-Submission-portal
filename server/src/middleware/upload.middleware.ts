@@ -1,11 +1,8 @@
-import multer, { FileFilterCallback } from "multer";
-import { Request, Response, NextFunction } from "express";
 import { ApiError } from "@/utils/ApiError";
+import { Request, Response, NextFunction } from "express";
+import multer, { FileFilterCallback } from "multer";
 
-// ----------------  CONFIGURATION  ------------------
-
-// allowed file types by category
-const ALLOWED_FILE_TYPES = {
+const ALLOWED_MIME_TYPES = {
     assignments: [
         'application/pdf',
         'application/msword',
@@ -37,170 +34,112 @@ const ALLOWED_FILE_TYPES = {
     ],
 };
 
-// file extension mapping
-const ALLOWED_EXTENSIONS = {
-    assignments: ['pdf', 'doc', 'docx', 'xlsx', 'zip', 'rar', 'txt'],
-    submissions: ['pdf', 'doc', 'docx', 'xlsx', 'zip', 'rar', 'txt'],
-    images: ['jpg', 'jped', 'png', 'webp'],
+const ALLOWED_FORMATS = {
+    assignments: ['doc', 'docs', 'pdf', 'xlsx', 'zip', 'rar', 'txt'],
+    submissions: ['doc', 'docx', 'pdf', 'zip', 'png', 'jpeg', 'webp'],
+    images: ['jpeg', 'png', 'webp'],
 };
 
-// max file size in bytes
-const MAX_FILE_SIZES = {
-    assignments: 10 * 1024 * 1024,
-    submissions: 20 * 1024 * 1024,
-    images: 5 * 1024 * 1024,
+const ALLOWED_FILE_SIZE = {
+    assignments: 10 * 1024 * 1024, // 10 MB
+    submissions: 20 * 1024 * 1024, // 20 MB
+    avatars: 5 * 1024 * 1024 // 5 MB
 };
 
-
-// ------------------------ STORAGE --------------------------
-
-// use memory storage for cloudinary uploads
 const memoryStorage = multer.memoryStorage();
 
-// ---------------- FILE FILTER -----------------
-const createFileFilter = (category: keyof typeof ALLOWED_FILE_TYPES) => {
+const createFileFilter = (category: keyof typeof ALLOWED_MIME_TYPES) => {
     return (
         req: Request,
         file: Express.Multer.File,
         callback: FileFilterCallback
     ): void => {
-        const allowedMimeTypes = ALLOWED_FILE_TYPES[category];
-        const allowedExtensions = ALLOWED_EXTENSIONS[category];
+        const allowedMimeTypes = ALLOWED_MIME_TYPES[category];
+        const allowedExtension = ALLOWED_FORMATS[category];
 
-        // check mime type
         if(!allowedMimeTypes.includes(file.mimetype)) {
-            const error = ApiError.badRequest(`Invalid file type. Allowed types: ${allowedExtensions.join(', ')}`);
+            const error = ApiError.badRequest(`Invalid file type. Allowed ${allowedMimeTypes.join(', ')}`);
             return callback(error);
         };
 
-        // check extension
         const fileExtension = file.originalname.split('.').pop()?.toLowerCase();
-        if(!fileExtension || !allowedExtensions.includes(fileExtension)) {
-            const error = ApiError.badRequest(`Invalid file extension. Allowed extensions: ${allowedExtensions.join(', ')}`);
+        if(!fileExtension || !allowedExtension.includes(fileExtension)) {
+            const error = ApiError.badRequest(`Invalid extension. Allowed extension ${allowedExtension.join(', ')}`);
             return callback(error);
-        }
+        };
 
-        callback(null, true);
-    };
+         callback(null, true);
+    }
 };
 
-// ---------------------------- MULTER INSTANCE --------------------
-
-// assignment file upload
-export const assignmentUpload = multer({
+const uploadAssignment = multer({
     storage: memoryStorage,
     fileFilter: createFileFilter('assignments'),
     limits: {
-        fileSize: MAX_FILE_SIZES.assignments,
-        files: 1,
-    },
-});
-
-// submission file upload
-export const submissionUpload = multer({
-    storage: memoryStorage,
-    fileFilter: createFileFilter('submissions'),
-    limits: {
-        fileSize: MAX_FILE_SIZES.submissions,
-        files: 1,
-    },
-});
-
-// image upload
-export const imageUpload = multer({
-  storage: memoryStorage,
-  fileFilter: createFileFilter('images'),
-  limits: {
-    fileSize: MAX_FILE_SIZES.images,
-    files: 1,
-  },
-});
-
-// generic file upload (any type within limits)
-export const genericUpload = multer({
-    storage: memoryStorage,
-    limits: {
-        fileSize: 20 * 1024 * 1024,
-        files: 5,
+        fileSize: ALLOWED_FILE_SIZE['assignments'],
+        files: 1
     }
 });
 
-// ------------- MIDDLEWARE WRAPPERS ---------------------
+const uploadSubmission = multer({
+    storage: memoryStorage,
+    fileFilter: createFileFilter('submissions'),
+    limits: {
+        fileSize: ALLOWED_FILE_SIZE['submissions'],
+        files: 1
+    }
+});
 
-// single assignment file upload
-export const uploadAssignmentFile = assignmentUpload.single('file');
+const genericUpload = multer({
+    storage: memoryStorage,
+    limits: {
+        fileSize: 20 * 1024 * 1024,
+        files: 1
+    }
+});
 
-// submission upload
-export const uploadSubmissionFile = submissionUpload.single('file');
+export const uploadAssignmentFile = uploadAssignment.single('file');
+export const uploadSubmissionFile = uploadSubmission.single('file');
 
-// image
-export const uploadImage = imageUpload.single('image');
-
-// multiple file upload 
-export const uploadMultipleFiles = (fieldName: string, maxcount: number = 5) => {
-    return genericUpload.array(fieldName, maxcount);
-};
-
-
-// ------------------ ERROR HANDLER ------------------------
-
-// handle multer errors
 export const handleMulterError = (
-    err: Error, 
-    req: Request,
+    err:Error,
+    _req: Request,
     _res: Response,
     next: NextFunction
-): void => {
+) => {
     if(err instanceof multer.MulterError) {
-        switch(err.code) {
+        switch (err.code) {
             case 'LIMIT_FILE_SIZE':
-                next(ApiError.badRequest('File is too large'));
-                break;
+                next(ApiError.badRequest("File sized exceed"));
             case 'LIMIT_FIELD_COUNT':
-                next(ApiError.badRequest('Too many files'));
-                break;
+                next(ApiError.badRequest("Too many files"));
             case 'LIMIT_UNEXPECTED_FILE':
-                next(ApiError.badRequest('Unexpected file field'));
-                break;
+                next(ApiError.badRequest("Unexpected file field"));
             default:
-                next(ApiError.badRequest(`Upload error ${err.message}`));
-        }
+                next(ApiError.badRequest(`Failed to upload file: ${err}`));
+        };
     } else if(err instanceof ApiError) {
+        next(err.message);
+    } else if (err) {
         next(err);
-    } else if(err) {
-        next(ApiError.badRequest(err.message || 'File upload failed'));
     } else {
         next();
     };
 };
 
-// --------------- VALIDATION HELPERS -------------------
-
-// check if request has file
 export const requireFile = (
-    req: Request, 
+    req: Request,
     _res: Response,
     next: NextFunction
 ): void => {
     if(!req.file) {
-        next(ApiError.badRequest('File is required'));
-        return;
+        throw ApiError.badRequest("File is required");
     }
     next();
 };
 
-// optional file - just continue if no file
-export const optionalFile = (
-    req: Request, 
-    _res: Response,
-    next: NextFunction
-) : void => {
-    next();
-};
-
-// -------- exports---------
-export const uploadConfig = {
-    allowedTypes: ALLOWED_FILE_TYPES,
-    allowedExtensions: ALLOWED_EXTENSIONS,
-    maxFileSizes: MAX_FILE_SIZES, 
+export const UPLOAD_CONFIG = {
+    ALLOWED_MIME_TYPES,
+    ALLOWED_FORMATS,
+    ALLOWED_FILE_SIZE
 };

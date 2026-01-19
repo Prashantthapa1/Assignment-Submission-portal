@@ -1,87 +1,102 @@
-// --------- BASIC CHECKS ----------
+export const isDateInFuture = (date: Date | string): boolean => {
+    return new Date(date) > new Date();
+}
 
-// check if date in past 
 export const isDateInPast = (date: Date | string): boolean => {
     return new Date(date) < new Date();
 };
 
-// check if date in the future
-export const isDateInFuture = (date: Date | string): boolean => {
-    return new Date(date) > new Date();
-};
-
-// check if assignment is overdue
-export const isOverdue = (dueDate: Date | string): boolean => {
-    return isDateInPast(dueDate);
-};
-
-// --------------- CALCULATIONS -------------------
-
-// get days until date (negative if past)
-export const getDaysUntil = (date: Date | string): number => {
-    const target = new Date(date);
-    const now = new Date();
-    const diffMs = target.getTime() - now.getTime();
-    return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-};
-
-// get hours until date (negative if past)
 export const getHoursUntil = (date: Date | string): number => {
-    const target = new Date(date);
-    const now = new Date();
-    const diffMs = target.getDate() - now.getTime();
-    return Math.floor(diffMs / (1000 * 60 * 60));
-};
+    const targetDate = new Date(date);
+    const currentDate = new Date();
+    const diff = targetDate.getTime() - currentDate.getTime();
+    return Math.floor(diff / (60 * 60 * 1000));
+}
 
-// format date for display (e.g., "January 15, 2024")
-export const formatDate = (date: Date | string): string => {
-    return new Date(date).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-    });
-};
+export const getDaysUntil = (date: Date | string): number => {
+    const targetDate = new Date(date);
+    const currentDate = new Date();
+    const diff = targetDate.getTime() - currentDate.getTime();
+    return Math.floor(diff / (24 * 60 * 60 * 1000));
+}
 
-// format date with time
-export const formatDateTime = (date: Date | string): string => {
-    return new Date(date).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-    });
-};
-
-// format relative time (e.g 2 days ago)
 export const formatRelativeTime = (date: Date | string): string => {
     const days = getDaysUntil(date);
     const hours = getHoursUntil(date);
 
-    // future 
     if(days > 0) return `${days} day${days > 1 ? 's' : ''} left`;
     if(hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} left`;
 
-    // past
-    if (days < 0) return `${Math.abs(days)} day${Math.abs(days) > 1 ? 's' : ''} ago`;
-    if (hours < 0) return `${Math.abs(hours)} hour${Math.abs(hours) > 1 ? 's' : ''} ago`;
+    if(days < 0) return `${Math.abs(days)} day${Math.abs(days) > 1 ? 's' : ''} ago`;
+    if(hours < 0) return `${Math.abs(hours)} hour${Math.abs(hours) > 1 ? 's' : ''} ago`;
 
-    return 'Just now';
+    return "Just now";
 };
 
-// ------------ DEADLINE STATUS -------------
-export const getDeadlineStatus = (dueDate: Date | string): {
-    label: string;
-    color: 'red' | 'yellow' | 'green';
-} => {
-    const hours = getHoursUntil(dueDate);
+export const calculateFinalDeadline = (dueDate: Date | string, gracePeriodDays: number): Date => {
+  const due = new Date(dueDate);
+  return new Date(due.getTime() + gracePeriodDays * 24 * 60 * 60 * 1000);
+}
 
-    if(hours < 0) {
-        return { label: 'Overdue', color: 'red' };
-    }
-    if(hours <= 24) {
-        return { label: 'Due soon', color: 'yellow' };
-    };
-    return { label: 'On track', color: 'green' };
+
+// export const isWithinGracePeriod = (dueDate: Date | string, gracePeriodDays: number): boolean => {
+//   const now = new Date();
+//   const due = new Date(dueDate);
+//   const finalDeadline = calculateFinalDeadline(dueDate, gracePeriodDays);
+  
+//   return now > due && now <= finalDeadline;
+// };
+
+// export const shouldAutoClose = (dueDate: Date | string, gracePeriodDays: number): boolean => {
+//   const finalDeadline = calculateFinalDeadline(dueDate, gracePeriodDays);
+//   return new Date() > finalDeadline;
+// };
+
+// export const canSubmit = (dueDate: Date | string, gracePeriodDays: number): boolean => {
+//   const finalDeadline = calculateFinalDeadline(dueDate, gracePeriodDays);
+//   return new Date() <= finalDeadline;
+// };
+
+// export const getSubmissionStatus = (
+//   dueDate: Date | string
+// ): 'on_time' | 'late' | 'closed' => {
+//   const now = new Date();
+//   const due = new Date(dueDate);
+  
+//   if (now <= due) {
+//     return 'on_time';
+//   }
+//   return 'late';
+// };
+
+export const getDeadlineInfo = (
+due_date: Date | string,
+graceful_periodDays: number,
+): {
+  isClosed: boolean, 
+  isOverDue: boolean,
+  isWithinGrace: boolean,
+  canSubmit: boolean,
+  daysUntilDue: number,
+  daysUntilFinal: number,
+  finalDeadline: Date | string
+} => {
+  const due = new Date(due_date);
+  const now = new Date();
+  const finalDeadline = calculateFinalDeadline(due_date, graceful_periodDays);
+
+  const isClosed = now > finalDeadline;
+  const isOverDue = now > due;
+  const canSubmit = !isClosed;
+  const isWithinGrace = isOverDue && !isClosed;
+
+  return {
+    isClosed,
+    isOverDue: isOverDue,
+    isWithinGrace: isWithinGrace,
+    canSubmit: canSubmit,
+    daysUntilDue: getDaysUntil(due),
+    daysUntilFinal: getDaysUntil(finalDeadline),
+    finalDeadline: finalDeadline
+  };
 };

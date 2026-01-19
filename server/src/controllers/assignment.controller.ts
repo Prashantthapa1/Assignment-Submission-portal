@@ -1,209 +1,129 @@
 import { assignmentService } from "@/services/assignment.service";
+import { AssignmentFilters, UpdateAsssignmentDTO } from "@/types/assignments.types";
+import { User, UserRole } from "@/types/user.types";
+import { ApiError } from "@/utils/ApiError";
 import { ApiResponse } from "@/utils/ApiResponse";
 import { asyncHandler } from "@/utils/asyncHandler";
-import { CreateAssignmentDTO, UpdateAssignmentDTO } from "@/types/assignments.types";
 import { Request, Response } from "express";
-import { UserRole } from "@/types/user.types";
-import { listAssignmentsQuery } from "@/validators/assignment.validator";
-import { ApiError } from "@/utils/ApiError";
-
-
 
 class AssignmentController {
-
-    // create new assignment
     create = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const teaceherId = req.user!.id;
-        const data: CreateAssignmentDTO = req.body;
+        const data = req.body;
+        const teacher_id = req.user!.id;
         const file = req.file;
 
         const assignment = await assignmentService.createAssignment(
-            teaceherId,
+            teacher_id,
             data,
             file
         );
 
         res.status(201).json(
             ApiResponse.created(
-                { assignment },
+                { assignment }, 
                 "Assignment created successfully"
-            )
+            ),
         );
     });
 
-    // get all assignments
-    getAll = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
-        const filters: listAssignmentsQuery = req.query as unknown as listAssignmentsQuery;
-
-        const result = await assignmentService.getAssignments(
-            filters,
-            userId,
-            userRole
-        );
-
-        res.status(200).json(
-            ApiResponse.success(
-                {
-                    assignments: result.data,
-                    pagination: result.pagination 
-                },
-                'Assignments retrieved successfully'
-            )
-        );
-    });
-
-    // get assignment by Id
-    getAssignmentById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    uploadFile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
+        const file = req.file;
 
-        const assignment = await assignmentService.getAssignmentById(
-            id,
-            userId,
-            userRole
+        if(!file) throw ApiError.badRequest('File is required');
+
+        const uploaded =await assignmentService.uploadFile(
+            id, 
+            user_id,
+            user_role,
+            file
+        );   
+
+        res.status(200).json(
+            ApiResponse.success( 
+                {uploaded},
+                'File uploaded successfully'
+            ),
+        );
+    });
+
+    findAssignmentById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { id } = req.params;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
+
+        const assignment = await assignmentService.findAssignmentById(
+            id, 
+            user_id, 
+            user_role
         );
 
         res.status(200).json(
-            ApiResponse.success(
-                { assignment },
-                'Assignment retrieved successfully'
+            ApiResponse.success( 
+                { assignment }, 
+                "Assignment retireved successfully"
             )
         );
     });
 
-    // get teacher's assignment 
-    getMyAssignments = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const teacherId = req.user!.id;
-        const filters: listAssignmentsQuery = req.query as unknown as listAssignmentsQuery;
+    findAllAssignments = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const id = req.user!.id;
+        const user_role = req.user!.role;
+        const filters:AssignmentFilters = req.query as unknown as AssignmentFilters;
 
-        const result = await assignmentService.getMyAssignments(teacherId, filters);
+        const result = await assignmentService.getAllAssignments(id, user_role, filters);
 
         res.status(200).json(
-            ApiResponse.success(
-                {
-                    assignments: result.data,
-                    pagination: result.pagination 
-                }
-            )
+            ApiResponse.success({
+                assignments: result.data,
+                pagination: result.pagination
+            }),
         );
     });
 
-    // get assignment statistics
     getMyStats = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const teacherId = req.user!.id;
-
-        const stats = await assignmentService.getMyStats(teacherId);
+        const teacher_id = req.user!.id;
+        
+        const stats = await assignmentService.getMyStats(teacher_id);
 
         res.status(200).json(
             ApiResponse.success(
                 { stats },
-                "Assignment statistics retrieved successfully"
-            )
+                "Stats retrieved successfully"
+            ),
         );
     });
 
-    // update assignment
-    update = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    publishAssignment = asyncHandler(async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
-        const data: UpdateAssignmentDTO = req.body;
-
-        const assignment = await assignmentService.updateAssignment(
-            id, 
-            data,
-            userId,
-            userRole
-        );
-
-        res.status(200).json(
-            ApiResponse.success(
-                { assignment },
-                'Assignment updated successfully'
-            )
-        );
-    });
-
-    // upload file 
-    uploadFile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
-        const file = req.file;
-
-        if(!file) {
-            throw ApiError.badRequest('File is required');
-        }
-
-        const assignment = await assignmentService.uploadFile(
-            id,
-            file,
-            userId,
-            userRole
-        );
-
-        res.status(200).json(
-            ApiResponse.success(
-                { assignment },
-                'File uploaded successfully'
-            )
-        );
-    });
-
-    // delete file 
-    deleteFile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
-
-        const assignment = await assignmentService.deleteFile(
-            id, 
-            userId,
-            userRole
-        );
-
-        res.status(200).json(
-            ApiResponse.success(
-                { assignment },
-                'File deleted successfully'
-            )
-        );
-    });
-
-    // ----------------- STATUS CHANGE ------------
-
-    // publish assignment
-    publish = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-        const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
 
         const assignment = await assignmentService.publishAssignment(
             id, 
-            userId,
-            userRole
+            user_id, 
+            user_role
         );
 
         res.status(200).json(
             ApiResponse.success(
-                { assignment }, 
-                "Assignment published successfully"
+                { assignment },
+                'Assignment published successfully'
             )
         );
     });
 
-    close = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    closeAssignment = asyncHandler(async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
 
         const assignment = await assignmentService.closeAssignment(
-            id,
-            userId,
-            userRole
+            id, 
+            user_id, 
+            user_role
         );
 
         res.status(200).json(
@@ -214,16 +134,15 @@ class AssignmentController {
         );
     });
 
-    // reopen assignment back to draft
-    reopen = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    reopenAssignment = asyncHandler(async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
 
         const assignment = await assignmentService.reopenAssignment(
             id, 
-            userId,
-            userRole
+            user_id, 
+            user_role
         );
 
         res.status(200).json(
@@ -234,20 +153,69 @@ class AssignmentController {
         );
     });
 
-    // delete assingment
-    deleteAssignment = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    // update
+    updateAssignment = asyncHandler(async (req: Request, res: Response): Promise<void> => {
         const { id } = req.params;
-        const userId = req.user!.id;
-        const userRole = req.user!.role as UserRole;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
+        const data: UpdateAsssignmentDTO = req.body;
 
-        await assignmentService.deleteAssignment(id, userId, userRole);
-
+        const assignment = await assignmentService.updateAssignment(id, user_id, user_role, data);
+        
         res.status(200).json(
             ApiResponse.success(
-                null, "Assignment deleted successfully"
+                { assignment },
+                "Assignment updated successfully"
             )
         );
     });
-}
 
-export const assignmentContorller = new AssignmentController();
+
+    // delete assignment
+    deleteAssignment = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { id } = req.params;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
+
+        await assignmentService.deleteAssignment(id, user_id, user_role);
+
+        res.status(200).json(
+            ApiResponse.success(
+                null,
+                "Assignment deleted successfully"
+            ),
+        );
+    });
+
+    removeFile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { id } = req.params;
+        const user_id = req.user!.id;
+        const user_role = req.user!.role as UserRole;
+
+        await assignmentService.removeFile(id, user_id, user_role);
+
+        res.status(200).json(
+            ApiResponse.success(
+                null,
+                "File removed successfully"
+            ),
+        );
+    });
+
+    downloadFile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { id } = req.params;
+
+        const downloadLink = await assignmentService.getDownloadLink(id);
+
+        res.status(200).json(
+            ApiResponse.success(
+                { downloadLink },
+                "Download link retrieved successfully",
+            )
+        );
+    });
+
+
+};
+
+export const assignmentController = new AssignmentController();

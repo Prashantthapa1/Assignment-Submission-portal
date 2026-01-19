@@ -1,58 +1,53 @@
-import { v2 as cloudinary, ConfigOptions } from 'cloudinary';
-import { env } from './env.config';
+import { v2 as cloudinaryOriginal, ConfigOptions,  } from "cloudinary";
+import { env } from "./env.config";
 
-// --------- CONFIGURATION ----------
-const cloudinaryConfig: ConfigOptions = {
+
+export const CLOUDINARY_CONFIG: ConfigOptions = {
     cloud_name: env.CLOUDINARY_CLOUD_NAME,
     api_key: env.CLOUDINARY_API_KEY,
     api_secret: env.CLOUDINARY_API_SECRET,
-    secure: true, // Always uses https
+    secure: true
 };
 
-// apply configuration 
-cloudinary.config(cloudinaryConfig);
+const cloudinary = cloudinaryOriginal;
 
-// ------------ UPLOAD SETTING ------------
+cloudinary.config(CLOUDINARY_CONFIG);
+
 export const CLOUDINARY_SETTINGS = {
-    // folder structure
     folders: {
         assignments: `${env.CLOUDINARY_FOLDER}/assignments`,
         submissions: `${env.CLOUDINARY_FOLDER}/submissions`,
-        avatars: `${env.CLOUDINARY_FOLDER}/avatars`,
+        avatar: `${env.CLOUDINARY_FOLDER}/avatars`,
     },
-
-    // Allowed file formats
     allowedFormats: {
-        assignments: ['pdf', 'doc', 'docx', 'zip', 'txt', 'ppt', 'pptx', 'xls', 'xlsx'],
-        submissions: ['pdf', 'doc', 'docx', 'zip'],
-        avatars: ['jpg', 'jpeg', 'png', 'webp'],
+        assignments: ['pdf', 'doc', 'docs', 'xlsx', 'zip', 'rar'],
+        submissions: ['pdf', 'doc', 'docs', 'xlsx', 'zip', 'rar'],
+        avatars: ['jpeg', 'jpg', 'png', 'webp']
     },
-
-    // Max file sizes (in bytes)
-    maxFileSize: {  
+    maxFileSize: {
         assignments: 10 * 1024 * 1024, // 10 MB
         submissions: 20 * 1024 * 1024, // 20 MB
-        avatars: 2 * 1024 * 1024, // 2 MB
+        avatars: 5 * 1024 * 1024, // 5 MB 
     },
-
-    // Resource types
     resourceTypes: {
-        documents: 'raw' as const, // For non-media files (pdf, doc, etc)
-        images: 'image' as const, // For images
-        auto: 'auto' as const, // Auto detect
+        assignments: 'raw' as const,
+        images: 'image' as const,
+        auto: 'auto' as const,
     },
 } as const;
 
-// ------------------ CONNECTION TEST -----------
-export const verfiyCloudinaryConnection = async (): Promise<boolean> => {
+// apply config
+cloudinary.config(CLOUDINARY_SETTINGS);
+
+export async function testCloudinaryConnection (): Promise<boolean> {
     try {
-        const result = await cloudinary.api.ping();
-        console.log('✅ Cloudinary connected successfully');
-        return result.status === 'ok';
-    } catch(err) {
-        console.error('❌ Cloudinary connection failed:', err);
+        const test = await cloudinary.api.ping();
+        console.log("Cloudinary is running...");
+        return test.result === 'ok';
+    } catch (err) {
+        console.log("Error occurred in cloudinary: ", err);
         return false;
-    };
+    }
 };
 
 export { cloudinary };

@@ -1,256 +1,182 @@
-import cloudinary, { CLOUDINARY_SETTINGS } from "@/config/cloudinary.config";
 import { ApiError } from "./ApiError";
 import { UploadApiResponse } from "cloudinary";
+import cloudinary, { CLOUDINARY_SETTINGS } from "@/config/cloudinary.config";
 
-export interface CloudinaryUploadResult {
-    url: string;
-    publicId: string;
-    fileName: string;
-    fileSize: number;
-    format: string;
-    resourceType: string;
-};
+type ResourceType = 'raw' | 'image' | 'auto';
 
-export interface CloudinaryUploadOptions {
+export interface UploadFileRequest {
     folder: string;
-    resourceType?: 'raw' | 'image' | 'auto';
-    allowedFormats?: readonly string[];
-    maxFileSize?: number;
-    fileName?: string;
+    file_name?: string;
+    max_fileSize?: number;
+    allowed_formats?: readonly string[];
+    resource_type?: ResourceType;
 };
 
-export type CloudinaryFolder = keyof typeof CLOUDINARY_SETTINGS.folders;
+export interface CloudinaryUploadResponse {
+    file_url: string;
+    file_public_id: string;
+    file_size: number;
+    file_name: string;
+    format: string;
+    resource_type: string;
+};
 
-
-// ----------- UPLOAD FUNCTIONS ---------------
-
-// upload file buffer to cloudinary
-export const uploadToCloudinary = async (
+export const UPloadToCloudinary = async (
     fileBuffer: Buffer,
-    originalName: string,
-    options: CloudinaryUploadOptions
-): Promise<CloudinaryUploadResult> => {
+    original_name: string,
+    options: UploadFileRequest
+): Promise<CloudinaryUploadResponse> => {
     const {
         folder,
-        resourceType = 'auto',
-        allowedFormats,
-        maxFileSize,
-        fileName,
+        file_name,
+        max_fileSize,
+        allowed_formats,
+        resource_type = 'auto'
     } = options;
 
-    // validate file size
-    if (maxFileSize && fileBuffer.length > maxFileSize) {
-        const maxSizeMB = (maxFileSize / (1024 * 1024)).toFixed(1);
-        throw ApiError.badRequest(`File size exceeds maximum allowed size of ${maxSizeMB}MB`);
-    }
+    if(max_fileSize && fileBuffer.length > max_fileSize) {
+        throw ApiError.badRequest(`File too large. Allowed size ${(max_fileSize / (1024 * 1024)).toFixed(1)}MB`);
+    };
 
-    // get file extension
-    const fileExtension = getFileExtenstion(originalName);
+    const fileExtension = getFileExtension(original_name);
+    if(allowed_formats && allowed_formats.length > 0 && !allowed_formats.includes(fileExtension)) {
+        throw ApiError.badRequest(`Invalid file extension. Allowed extensions ${allowed_formats.join(', ')}`);
+    };
 
-    // validate file format
-    if(allowedFormats && allowedFormats.length > 0) {
-        if(!allowedFormats.includes(fileExtension.toLowerCase())) {
-            throw ApiError.badRequest(`File format '${fileExtension}' not allowed. Allowed formats: ${allowedFormats.join(', ')}`);
-        }
-    }
-
-    // Convert buffer to base64 data URI
     const base64String = fileBuffer.toString('base64');
-    const dataUri = `data:application/octet-stream;base64,${base64String}`;
+    const dataURI = `data:application/octet-stream;base64,${base64String}`;
 
-    // Generate unique public ID
-    const publicId = generatePublicId(fileName || originalName);
+    const file_public_id = generatePublicID(file_name || original_name);
 
     try {
-        const result: UploadApiResponse = await cloudinary.uploader.upload(dataUri, {
+        const result: UploadApiResponse = await cloudinary.uploader.upload(dataURI, {
             folder,
-            public_id: publicId,
-            resource_type: resourceType,
+            public_id: file_public_id,
+            resource_type: resource_type,
+
             use_filename: true,
             unique_filename: true,
-            overwrite: false,
+            overwrite: false
         });
 
         return {
-            url: result.secure_url,
-            publicId: result.public_id,
-            fileName: originalName,
-            fileSize: result.bytes,
+            file_url: result.secure_url,
+            file_name: original_name,
+            file_public_id: result.public_id,
+            file_size: result.bytes,
             format: result.format || fileExtension,
-            resourceType: result.resource_type,
+            resource_type: result.resource_type
         };
-    } catch(err) {
-        console.error('Cloudinary upload error: ', err);
-        throw ApiError.internal('Failed to upload file to cloud storage');
-    }
+    } catch (err) {
+        console.log("Error uploading file to the cloudinary: ", err);
+        throw ApiError.internal('Internal Server Error ');
+    }    
 };
 
-// upload assignment file
 export const uploadAssignmentFile = async (
-    fileBuffer: Buffer,
-    originalName: string,
-): Promise<CloudinaryUploadResult> => {
-    return uploadToCloudinary(fileBuffer, originalName, {
+    fileBuffer: Buffer, 
+    fileName: string
+): Promise<CloudinaryUploadResponse> => {
+    return UPloadToCloudinary(fileBuffer, fileName, {
         folder: CLOUDINARY_SETTINGS.folders.assignments,
-        resourceType: CLOUDINARY_SETTINGS.resourceTypes.documents,
-        allowedFormats: CLOUDINARY_SETTINGS.allowedFormats.assignments,
-        maxFileSize: CLOUDINARY_SETTINGS.maxFileSize.assignments
+        file_name: fileName,
+        max_fileSize: CLOUDINARY_SETTINGS.maxFileSize.assignments,
+        allowed_formats: CLOUDINARY_SETTINGS.allowedFormats.assignments,
+        resource_type: 'raw' 
     });
 };
 
-// upload submission file
 export const uploadSubmissionFile = async (
     fileBuffer: Buffer,
-    originalName: string,
-    studentId: string,
-): Promise<CloudinaryUploadResult> => {
-    // create subfolder for each student
-    const folder = `${CLOUDINARY_SETTINGS.folders.submissions}/${studentId}`;
-
-    return uploadToCloudinary(fileBuffer, originalName, {
-        folder,
-        resourceType: CLOUDINARY_SETTINGS.resourceTypes.auto,
-        allowedFormats: CLOUDINARY_SETTINGS.allowedFormats.submissions,
-        maxFileSize: CLOUDINARY_SETTINGS.maxFileSize.submissions
+    fileName: string
+): Promise<CloudinaryUploadResponse> => {
+    return UPloadToCloudinary(fileBuffer, fileName, {
+        folder: CLOUDINARY_SETTINGS.folders.submissions,
+        file_name: fileName,
+        max_fileSize: CLOUDINARY_SETTINGS.maxFileSize.submissions,
+        allowed_formats: CLOUDINARY_SETTINGS.allowedFormats.submissions,
+        resource_type: 'raw',
     });
 };
 
-// upload avatar image
-export const uploadAvatar = async (
-    fileBuffer: Buffer,
-    originalName: string,
-    userId: string,
-): Promise<CloudinaryUploadResult> => {
-    const folder = CLOUDINARY_SETTINGS.folders.avatars;
-    
-    return uploadToCloudinary(fileBuffer, originalName, {
-        folder,
-        resourceType: CLOUDINARY_SETTINGS.resourceTypes.images,
-        allowedFormats: CLOUDINARY_SETTINGS.allowedFormats.avatars,
-        maxFileSize: CLOUDINARY_SETTINGS.maxFileSize.avatars,
-        fileName: userId,
-    });
-};
-
-export const deleteFromCloudinary = async (
-    publicId: string,
-    resourceType: 'raw' | 'image' | 'auto' = 'raw'
+// delete from cloudinary 
+const deleteFromCloudinary = async (
+    file_public_id: string,
+    resource_type: ResourceType
 ): Promise<boolean> => {
-    if(!publicId) {
-        console.warn('No public ID provided for deletion');
+    if(!file_public_id) {
+        console.warn("Public id is required to delete file");
         return false;
     }
 
     try {
-        const result = await cloudinary.uploader.destroy(publicId, {
-            resource_type: resourceType,
-            invalidate: true // invalidate CDN cache
+        const result = await cloudinary.uploader.destroy(file_public_id, {
+            resource_type,
+            invalidate: true // ivalidate cdn cache i.e Content Delivery Network 
         });
 
         if(result.result === 'ok') {
-            console.log(`Deleted from clooudinary: ${publicId}`);
+            console.log("File deleted successfully");
+            return true;
+        }
+
+        if(result.result === 'not found') {
+            console.warn("file not found");
             return true;
         };
 
-        if(result.result === 'not found') {
-            console.warn(`File not found in Cloudinary: ${publicId}`);
-            return true; // Conisdered deleted if not fouond
-        };
-
-        console.error(`Failed to delete from Cloudinary: ${publicId}`, result);
+        console.warn(`Failed to delete ${file_public_id} with resource type: ${resource_type}`);
         return false;
-    } catch (err) {
-        console.error('Cloudinary delete error: ', err);
-        throw ApiError.internal("Failed to delete file from cloud storage");
-    }
+    } catch(err) {
+        console.warn("Error occurred", err);
+        return false;
+    };
 };
 
 // delete assignment file
-export const deleteAssignmentFile = async (publicId: string): Promise<boolean> => {
-    return deleteFromCloudinary(publicId, 'raw');
-};
-
-// delete submission file
-export const deleteSubmissionFile = async (publicId: string): Promise<boolean> => {
-    return deleteFromCloudinary(publicId, 'auto');
-};
-
-// delete mutliple files 
-export const deleteMultipleFiles = async (
-    publicIds: string[],
-    resourceType: 'raw' | 'image' | 'auto' = 'raw'
-): Promise<{ deleted: string[]; failed: string[] }> => {
-    const deleted: string[] = [];
-    const failed: string[] = [];
-
-    for (const publicId of publicIds) {
-        try {
-            const success = await deleteFromCloudinary(publicId, resourceType);
-            if(success) {
-                deleted.push(publicId);
-            } else {
-                failed.push(publicId);
-            }
-        } catch (err) {
-            failed.push(publicId);
-        }
-    };
-
-    return { deleted, failed };
+export const deleteAssignmentFile = async (
+    public_id: string
+): Promise<boolean> => {
+    return deleteFromCloudinary(public_id, 'raw');
 }
 
-// --------- URL HEADERS --------------
-export const getOptimizedUrl = (
-    publicId: string,
-    options: {
-        width?: number;
-        height?: number;
-        quality?: number | 'auto';
-        format?: string;
-    } = {}
-): string => {
-    const { width, height, quality = 'auto', format } = options;
+export const deleteSubmissionFile = async(
+    file_public_id: string,
+): Promise<boolean> => {
+    return deleteFromCloudinary(file_public_id, 'auto');
+}
 
-    const transformations: string[] = [];
+export const getDownloadUrl = async (
+    file_public_id: string, 
+    file_name: string,
+    resource_type: ResourceType = "raw"
+): Promise<string> => {
+    if(!file_public_id){
+        console.warn("Public id is required");
+    }
 
-    if(width) transformations.push(`w_${width}`);
-    if(height) transformations.push(`h_${height}`);
-    if(quality) transformations.push(`q_${quality}`);
-    if(format) transformations.push(`f_${format}`);
+    const attachmentFlag = file_name ? `attachment:${file_name}` : 'attachment';
 
-    return cloudinary.url(publicId, {
+    return cloudinary.url(file_public_id, {
         secure: true,
-        transformation: transformations.length > 0 ? transformations.join(',') : undefined,
+        resource_type: resource_type,
+        flags: attachmentFlag,
     });
 };
 
-// get download url
-export const getDowloadUrl = (
-    publicId: string,
-    fileName: string,
-    resourceType: 'raw' | 'image' = 'raw'
+export const getFileExtension = (
+    fileName: string
 ): string => {
-    return cloudinary.url(publicId, {
-        secure: true,
-        resource_type: resourceType,
-        flags: 'attachment',
-        // encode filename for content disposition header
-        attachment: encodeURIComponent(fileName),
-    });
+    const extension = fileName.split('.');
+    return extension.length > 1 ?  extension.pop()!.toLowerCase() : '';
 };
 
-//  ================= HELPER FUNCTIONS ===================
-
-// get file extension from file name
-export const getFileExtenstion = (fileName: string): string => {
-    const parts = fileName.split('.');
-    return parts.length > 1 ? parts.pop()!.toLowerCase() : '';
-};
-
-export const generatePublicId = (originalName: string): string => {
+export const generatePublicID = (
+    fileName: string
+): string => {
     const timestamp = Date.now();
     const randomString = Math.random().toString(36).substring(2, 8);
-    const nameWithoutExtension = originalName.replace(/\.[^/.]+$/, '');
+     const nameWithoutExtension = fileName.replace(/\.[^/.]+$/, '');
     const sanitizedName = nameWithoutExtension
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '-')
@@ -258,46 +184,4 @@ export const generatePublicId = (originalName: string): string => {
         .substring(0, 50);
 
     return `${sanitizedName}-${timestamp}-${randomString}`;
-};
-
-// validate file type
-export const isAllowedFileType = (
-    fileName: string,
-    allowedTypes: string[]
-): boolean => {
-    const extension = getFileExtenstion(fileName);
-    return allowedTypes.includes(extension);
-};
-
-// format file size for display
-export const formatFileSize = (bytes: number): string => {
-    if(bytes === 0) return '0 Bytes';
-
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
-
-// get mime type from extension 
-export const getMimeType = (extension: string): string => {
-  const mimeTypes: Record<string, string> = {
-    pdf: 'application/pdf',
-    doc: 'application/msword',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    xls: 'application/vnd.ms-excel',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ppt: 'application/vnd.ms-powerpoint',
-    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    zip: 'application/zip',
-    rar: 'application/x-rar-compressed',
-    txt: 'text/plain',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    png: 'image/png',
-    webp: 'image/webp',
-  };
-
-  return mimeTypes[extension.toLowerCase()] || 'application/octet-stream';
-};
+}

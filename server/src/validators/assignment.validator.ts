@@ -1,205 +1,90 @@
 import { z } from 'zod';
 
-const uuidSchema = z.string().uuid("Invalid id format");
+export const uuidSchema = z.string().uuid("Valid id is required");
+export const titleSchema = z.string().min(1, "Title must be provided").trim();
+export const descriptionSchema = z.string().trim().optional();
 
-const assignmentStatusSchema = z.enum(['draft', 'published', 'closed'])
-    .refine((val) => ['draft', 'published', 'closed'].includes(val), {
-        message: "Status must be 'draft', 'published', or 'closed'"
-    });
+export const maxScoreSchema = z.number().max(1000, "Score must not be greater than 1000").default(100);
+export const dueDateSchema = z
+        .string()
+        .datetime({ message: "Future date must be in ISO 8601 format"})
+        .refine((date) => new Date(date) > new Date(), {
+            message: "Due date must be in the future"
+        });
 
-// Due date validation 
-const futureDateSchema = z
-    .string()
-    .datetime({ message: "Invalid datetime format. Use ISO 8601 format"})
-    .refine((date) => new Date(date) > new Date(), {
-        message: "Due date must be in the future"
-    });
+export const statusSchema = z.enum(['draft', 'published', 'closed']);
+export const sortFieldSchema = z.enum(['title', 'due_date', 'created_at', 'max_score', 'status']).default('created_at');
+export const sortOrderSchema = z.enum(['ASC', 'DESC']).default('DESC');
 
-// Due date for updates
-const updateDateSchema = z
-    .string()
-    .datetime({ message: "Invalid datetime format. Use ISO 8601 format"})
-    .refine((date) => new Date(date) > new Date(), {
-        message: "Due date must be in the future"
-    });
-
-// Score validation
-const scoreSchema = z
-    .number()
-    .int("Score must be a whole number")
-    .min(1, "Score must be at least 1")
-    .max(1000, "Score cannot exceed 1000");
-
-// Title validation
-const titleSchema = z
-    .string()
-    .min(3, "Title must be at least 3 characters")
-    .max(255, "Title cannot exceed 255 characters")
-    .trim();
-
-// Description validation
-const descriptionSchema = z
-    .string()
-    .max(5000, "Description cannot exceed 5000 characters")
-    .trim()
-    .optional()
-    .nullable();
-
-// Sort field validation
-const sortFieldSchema = z.enum(['title', 'due_date', 'created_at', 'max_score', 'status']).optional();
-
-const sortOrderSchema = z.enum(['ASC', 'DESC']).optional().default('DESC');
-
-
-//          CREATE ASIGNMENT
+// Assignment Schema
 export const createAssignmentSchema = z.object({
     body: z.object({
         title: titleSchema,
         description: descriptionSchema,
-        due_date: futureDateSchema,
-        max_score: scoreSchema.optional().default(100),
+        max_score: maxScoreSchema,
+        due_date: dueDateSchema
     }),
 });
 
 export const updateAssignmentSchema = z.object({
     body: z.object({
-        title: titleSchema,
-        description: descriptionSchema,
-        due_date: updateDateSchema,
-        max_score: scoreSchema.optional()
+        title: titleSchema.optional(),
+        description: descriptionSchema.optional(),
+        max_score: maxScoreSchema.optional(),
+        due_date: dueDateSchema.optional()
     }).refine((data) => Object.keys(data).length > 0, {
-        // Object.values(data).some((value) => value !== undefined)
-        message: "Atleast one field must be provided to update",
+        message: "Please provide atleast one field to update",
         path: ["updateAssignment"]
     }),
-    query: z.object({
-        id: uuidSchema
-    }),
-});
-
-// ---------- GET ASSIGNMENT BY ID ----------
-export const getAssignmentSchema = z.object({
-    params: z.object({
-        id: uuidSchema,
-    }),
-});
-
-// ---------- DELETE ASSIGNMENT ---------------
-export const DeleteAssignmentSchema = z.object({
-    params: z.object({
-        id: uuidSchema,
-    }),
-});
-
-export const assignmentIdSchema = z.object({
     params: z.object({
         id: uuidSchema
-    }),
+    })
 });
 
-// --------- LIST ASSIGNMENTS ---------------
-
-export const listAssignmentSchema = z.object({
+export const listAllAssignments = z.object({
     query: z.object({
-        page: z
+        page: z 
             .string()
             .optional()
-            .transform((val) => (val ? parseInt(val, 10) : 1))
-            .pipe(z.number().min(1, 'Page must be at least 1')),
+            .transform((val) => val ? parseInt(val, 10) : 1)
+            .pipe(z.number().min(1, "Page must be at least 1")),
         limit: z
             .string()
             .optional()
-            .transform((val) => (val ? parseInt(val, 10) : 10))
-            .pipe(z.number().min(1).max(100, 'Limit cannot exceed 100')),
+            .transform((val) => val ? parseInt(val, 10) : 10)
+            .pipe(z.number().max(100, "Limit cannot exceed 1000")),
         
-        // filters
-        status: assignmentStatusSchema.optional(),
+        status: statusSchema.optional(),
         teacher_id: uuidSchema.optional(),
-        search: z.string().max(100, 'Search query too long').optional().transform((val) => val?.trim()),
-        
-        // Date filters
+        search: z
+            .string()
+            .max(100, "Provide less than 100 characters only")
+            .transform((data) => data ? data.trim() : '')
+            .optional(),
+
         due_before: z.string().datetime().optional(),
         due_after: z.string().datetime().optional(),
-        is_overdue: z
-            .string()
-            .optional()
-            .transform((val) => val === "true"),
+        is_overdue: z.string().optional().transform((val) => val === 'true'),
 
-        // Sorting
-        sortBy: sortFieldSchema,
-        sortOrder: sortOrderSchema,         
+        sort_by: sortFieldSchema.optional(),
+        sort_order: sortOrderSchema.optional()
     }),
 });
 
-//  ---------- PUBLISH ASSIGNMENT -----------
-export const publishAssignmentSchema = z.object({
-    params: z.object({
-        id: uuidSchema,
-    }),
-});
-
-// -------- CLOSE ASSIGNMENT ---------
-export const closeAssignmentSchema = z.object({
-    params: z.object({
-        id: uuidSchema,
-    }),
-});
-
-//  -------------- FILE UPLOAD ----------
 export const uploadFileSchema = z.object({
     params: z.object({
-        id: uuidSchema,
-    }),
+        id: uuidSchema
+    })
 });
 
-// ----------- DELETE FILE -----------
-export const deleteFileSchema = z.object({
-  params: z.object({
-    id: uuidSchema,
-  }),
+export const userIdSchema = z.object({
+    params: z.object({
+        id: uuidSchema
+    })
 });
 
-
-// ------------------- TYPE EXPORTS -----------------
-
-export type CreateAssignmentInput = z.infer<typeof createAssignmentSchema>['body'];
-export type UpdateAssignmentInput = z.infer<typeof updateAssignmentSchema>['body'];
-export type listAssignmentsQuery = z.infer<typeof listAssignmentSchema>['query'];
-export type AssignmentIdParam = z.infer<typeof getAssignmentSchema>['params'];
-
-// ------------- CUSTOM VALIDATION HELPERS --------------
-export const validatePublishable = z.object({
-    status: z.literal('draft').refine(
-        (val) => val === 'draft', 
-        { message: "Only drafts assignment can be published" }
-    ),
-    due_date: z.date().refine(
-        (date) => date > new Date(),
-        { message: "Cannot publish assignment with the past date" }
-    ),
-    title: z.string().min(1, "Assignment must have a title"),
-});
-
-export const validateCloseable = z.object({
-    status: z.literal('published').refine(
-        (val) => val === 'published', {
-            message: "Only published assignments can be closed"
-        }
-    ),
-});
-
-export const validiateEditable = z.object({
-    status: z.enum(['draft', 'published']).refine(
-        (val) => ['draft', 'published'].includes(val), {
-            message: "Closed assignments cannot be edited"
-        }
-    ),
-});
-
-export const validateDeletable = z.object({
-    status: z.enum(['draft', 'closed']).refine(
-        (val) => ['draft', 'closed'].includes(val),{
-            message: "Published assignment cannot be deleted. Close it first"
-        }
-    ),
+export const getAssignmentSchema = z.object({
+    params: z.object({
+        id: uuidSchema
+    })
 });

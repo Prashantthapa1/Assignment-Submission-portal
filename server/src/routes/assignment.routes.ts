@@ -1,114 +1,153 @@
-import { assignmentContorller } from '@/controllers/assignment.controller';
-import { authenticate, authorize } from '@/middleware/auth.middleware';
-import { handleMulterError, requireFile, uploadAssignmentFile } from '@/middleware/upload.middleware';
-import { validate } from '@/middleware/validate.middleware';
-import { closeAssignmentSchema, createAssignmentSchema, DeleteAssignmentSchema, deleteFileSchema, getAssignmentSchema, listAssignmentSchema, publishAssignmentSchema, updateAssignmentSchema, uploadFileSchema } from '@/validators/assignment.validator';
-import { Router } from 'express';
+import { authenticate, authorize } from "@/middleware/auth.middleware";
+import { Router } from "express";
+import { validate } from "@/middleware/validate.middleware";
+import { assignmentController } from "@/controllers/assignment.controller";
+import { submissionController } from "@/controllers/submission.controller";
+import { handleMulterError, requireFile, uploadAssignmentFile, uploadSubmissionFile } from "@/middleware/upload.middleware";
+import { assignmentSubmissionSchema, getAssignmentSubmissionsSchema, validateIdSchema } from "@/validators/submission.validator";
+import { 
+    createAssignmentSchema, 
+    getAssignmentSchema, 
+    listAllAssignments, 
+    updateAssignmentSchema, 
+    uploadFileSchema,  
+} from "@/validators/assignment.validator";
 
 const router = Router();
 
 router.use(authenticate);
 
-// --------- teacher/admin specific routes
-// These must come BEFORE /:id routes to avoid conflicts
-
-// get assignments (teacher's own)
-router.get(
-    '/my',
-    authorize('teacher', 'admin'),
-    validate(listAssignmentSchema),
-    assignmentContorller.getMyAssignments
-);
-
-// get teacher's statistics 
-router.get(
-    '/my/stats',
-    authorize('admin', 'teacher'),
-    assignmentContorller.getMyStats
-);
-
-// --------- CRUD ROUTES --------------
-router.post(
-    '/create',
-    authorize('teacher', 'admin'),
-    uploadAssignmentFile,
-    handleMulterError,
-    validate(createAssignmentSchema),
-    assignmentContorller.create
-);
-
+// get all assignments 
 router.get(
     '/',
-    validate(listAssignmentSchema),
-    assignmentContorller.getAll
+    validate(listAllAssignments),
+    assignmentController.findAllAssignments
+)
+
+// get teacher's statistics
+router.get(
+    '/my-stats',
+    authorize('teacher', 'admin'),
+    assignmentController.getMyStats
 );
 
-// get assignment by id
+// find assignment by assignment id
 router.get(
     '/:id',
     validate(getAssignmentSchema),
-    assignmentContorller.getAssignmentById
+    assignmentController.findAssignmentById
 );
 
-// update assignment
+// create assignment
+router.post('/create',
+    authorize('teacher'),
+    uploadAssignmentFile,
+    handleMulterError,
+    validate(createAssignmentSchema),
+    assignmentController.create
+);
+
+// upload file
+router.post(
+    '/:id/file',
+    authorize('admin', 'teacher'),
+    uploadAssignmentFile,
+    handleMulterError,
+    validate(uploadFileSchema),
+    requireFile,
+    assignmentController.uploadFile
+);
+
+// publish assignment
+router.patch(
+    '/:id/publish',
+    authorize("admin", "teacher"),
+    validate(getAssignmentSchema),
+    assignmentController.publishAssignment
+);
+
+// close assignment
+router.patch(
+    '/:id/close',
+    authorize("admin", "teacher"),
+    validate(getAssignmentSchema),
+    assignmentController.closeAssignment
+);
+
+//reopen assignment
+router.patch(
+    '/:id/reopen',
+     authorize("admin", "teacher"),
+    validate(getAssignmentSchema),
+    assignmentController.reopenAssignment
+);
+
+// update asignment 
 router.patch(
     '/:id',
-    authorize('teacher', 'admin'),
+    authorize("admin", "teacher"),
     validate(updateAssignmentSchema),
-    assignmentContorller.update
+    assignmentController.updateAssignment
 );
 
 // delete assignment
 router.delete(
     '/:id',
-    authorize('teacher', 'admin'),
-    validate(DeleteAssignmentSchema),
-    assignmentContorller.deleteAssignment
+    authorize('admin', 'teacher'),
+    validate(getAssignmentSchema),
+    assignmentController.deleteAssignment
 );
 
-// ---------------- FILE ROUTES ------------------
-
-// upload assignment file
-router.post(
-    '/:id/file',
-    authorize('teacher', 'admin'),
-    uploadAssignmentFile,
-    handleMulterError,
-    validate(uploadFileSchema),
-    requireFile,
-    assignmentContorller.uploadFile
-);
-
-// delete assignment file
+// remove file
 router.delete(
     '/:id/file',
-    authorize('teacher', 'admin'),
-    validate(deleteFileSchema),
-    assignmentContorller.deleteFile
+    authorize('admin', 'teacher'),
+    validate(getAssignmentSchema),
+    assignmentController.removeFile
 );
 
-// --------------------- STATUS ROUTES ----------------
+
+// --------------------  SUBMISSIONS ROUTES -----------------------------
+
+// submit assignemnt
 router.post(
-    '/:id/publish',
-    authorize('teacher', 'admin'),
-    validate(publishAssignmentSchema),
-    assignmentContorller.publish
+    '/:id/submit',
+    authorize('student'),
+    uploadSubmissionFile,
+    handleMulterError,
+    requireFile,
+    validate(assignmentSubmissionSchema),
+    submissionController.submit
 );
 
-// close assignment 
-router.post(
-    '/:id/close',
-    authorize('teacher', 'admin'),
-    validate(closeAssignmentSchema),
-    assignmentContorller.close
+// get all submissions related to particular assignment
+router.get(
+    '/:id/submissions',
+    authorize('teacher', 'admin', 'student'),
+    validate(getAssignmentSubmissionsSchema),
+    submissionController.getAssignmentSubmissions
 );
 
-// reopen assignment
-router.post(
-    '/:id/reopen',
+// get final submissions for an assignment
+router.get(
+    '/:id/final-submissions',
     authorize('teacher', 'admin'),
-    validate(publishAssignmentSchema),
-    assignmentContorller.reopen
+    validate(validateIdSchema),
+    submissionController.getFinalSubmissionsForGrading
+);
+
+// get statistics of an assignment
+router.get(
+    '/:id/submissions/stats',
+    authorize('teacher', 'admin'),
+    submissionController.getAssignmentStats
+);
+
+// get attempt info
+router.get(
+    '/:id/attempt-info',
+    authorize('student'),
+    submissionController.getAttemptInfo
 );
 
 export default router;
