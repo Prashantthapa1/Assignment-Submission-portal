@@ -56,10 +56,10 @@ const parsed = envSchema.safeParse(process.env);
 if(!parsed.success) {
     console.log("Failed to parse environment variables...");
     console.error(parsed.error.flatten().fieldErrors)
-    process.exit(1); // process exits with status code of 1 ("error" or "failure") 0-> "success or no error"
+    process.exit(1); 
 };
 
-export const env = parsed.data;
+export const env = parsed.data!;
 
 export const isProduction = env.NODE_ENV === 'production';
 export const isDevelopment = env.NODE_ENV === 'development';
