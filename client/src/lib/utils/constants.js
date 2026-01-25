@@ -4,7 +4,19 @@
  */
 
 // API Configuration
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+// Ensure URL has protocol if missing (common in some deployment environments like Render providing just host)
+const getApiUrl = () => {
+    let url = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    if (!url.startsWith('http')) {
+        url = `https://${url}`;
+    }
+    // Ensure it doesn't duplicate /api if already present (though usually it's base host)
+    if (!url.endsWith('/api')) {
+        url = `${url}/api`;
+    }
+    return url;
+};
+export const API_BASE_URL = getApiUrl();
 
 // API Endpoints
 export const API_ENDPOINTS = {
