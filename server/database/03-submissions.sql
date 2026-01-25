@@ -1,4 +1,4 @@
-CREATE TABLE submissions (
+CREATE TABLE IF NOT EXISTS submissions (
     id VARCHAR(36) PRIMARY KEY,
     assignment_id VARCHAR(36) NOT NULL,
     student_id VARCHAR(36) NOT NULL,
@@ -28,11 +28,11 @@ CREATE TABLE submissions (
     FOREIGN KEY (assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE KEY unique_submission_attempt (assignment_id, student_id, attempt_number),
-    CONSTRAINT chk_max_attempts CHECK (attempt_number <= 3)
-);
+    CONSTRAINT chk_max_attempts CHECK (attempt_number <= 3),
 
-CREATE INDEX idx_submissions_assignment ON submissions(assignment_id);
-CREATE INDEX idx_submissions_student ON submissions(student_id);
-CREATE INDEX idx_submissions_status ON submissions(status);
-CREATE INDEX idx_submissions_final ON submissions(assignment_id, student_id, is_final);
-CREATE INDEX idx_submissions_attempt ON submissions(assignment_id, student_id, attempt_number);
+    INDEX idx_submissions_assignment (assignment_id),
+    INDEX idx_submissions_student (student_id),
+    INDEX idx_submissions_status (status),
+    INDEX idx_submissions_final (assignment_id, student_id, is_final),
+    INDEX idx_submissions_attempt (assignment_id, student_id, attempt_number)
+);

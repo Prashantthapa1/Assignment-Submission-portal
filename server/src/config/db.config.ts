@@ -21,7 +21,7 @@ class Database {
             queueLimit: 0,
             // max no. of connection in the pool at any time, Controls resource usage prevent overloading of db.
             connectionLimit: 10,
-            ssl: env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined
+            ssl: env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined
         });
     };
 

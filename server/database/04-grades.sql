@@ -1,4 +1,4 @@
-CREATE TABLE grades (
+CREATE TABLE IF NOT EXISTS grades (
     id VARCHAR(36) PRIMARY KEY,
     submission_id VARCHAR(36) NOT NULL UNIQUE,
     graded_by VARCHAR(36) NULL,

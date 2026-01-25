@@ -4,6 +4,7 @@ import { env } from './env.config';
 const redisConfig = {
     host: env.REDIS_HOST,
     port: parseInt(env.REDIS_PORT),
+    password: env.REDIS_PASSWORD,
     maxRetriesPerRequest: null,
     ...(env.REDIS_TLS === 'true' && { tls: { rejectUnauthorized: false } })
 };

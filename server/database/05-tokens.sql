@@ -15,8 +15,4 @@ CREATE TABLE IF NOT EXISTS tokens (
       INDEX idx_user_id (user_id),
       INDEX idx_type (type),
       INDEX idx_expires_at (expires_at)
-    );
-
-ALTER TABLE users 
-    ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT FALSE AFTER role,
-    ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP NULL AFTER email_verified
+);
