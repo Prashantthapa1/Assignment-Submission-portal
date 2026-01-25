@@ -41,7 +41,7 @@ export interface SubmissionFileInfo {
 export interface SubmissionWithDetails extends Submission {
     student_name: string;
     student_email: string;
-    assignmet_title: string;
+    assignment_title: string;
     assignment_due_date: string;
     assignment_max_score: string;
 };
@@ -69,6 +69,7 @@ export interface SubmissionFilters {
     student_id?: string;
     status?: SubmissionStatus;
     is_final?: boolean;
+    search?: string;
     page?: number;
     limit?: number;
     sort_by?: SubmissionSortFields;

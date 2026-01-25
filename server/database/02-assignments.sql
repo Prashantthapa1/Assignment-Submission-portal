@@ -24,3 +24,6 @@ CREATE TABLE assignments (
 CREATE INDEX idx_assignments_teacher ON assignments(teacher_id);
 CREATE INDEX idx_assignments_status ON assignments(status);
 CREATE INDEX idx_assignments_due_date ON assignments(due_date);
+
+ALTER TABLE assignments 
+    ADD COLUMN IF NOT EXISTS grades_published BOOLEAN DEFAULT FALSE

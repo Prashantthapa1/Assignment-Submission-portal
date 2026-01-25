@@ -30,50 +30,16 @@ services:
     networks:
       - portal_network
 
-  # Backend API Server (COMMENTED FOR LEARNING - UNCOMMENT AFTER WEEK 2)
-  # backend:
-  #   build:
-  #     context: ./server
-  #     dockerfile: Dockerfile
-  #   container_name: assignment-portal-backend
-  #   restart: unless-stopped
-  #   ports:
-  #     - "5000:5000"
-  #   environment:
-  #     NODE_ENV: development
-  #     PORT: 5000
-  #     DB_HOST: mysql
-  #     DB_PORT: 3306
-  #     DB_NAME: assignment_portal
-  #     DB_USER: portal_user
-  #     DB_PASS: portal_password
-  #     JWT_SECRET: your_super_secret_jwt_key_here
-  #   depends_on:
-  #     - mysql
-  #   volumes:
-  #     - ./server:/app
-  #     - /app/node_modules
-  #   networks:
-  #     - portal_network
+  # Redis
+  redis:
+    image: redis:latest
+    container_name: assignment-portal-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - portal_network
 
-  # Frontend React App (COMMENTED FOR LEARNING - UNCOMMENT AFTER WEEK 2)
-  # frontend:
-  #   build:
-  #     context: ./client
-  #     dockerfile: Dockerfile
-  #   container_name: assignment-portal-frontend
-  #   restart: unless-stopped
-  #   ports:
-  #     - "5174:5174"
-  #   environment:
-  #     VITE_API_URL: http://localhost:5000/api
-  #   depends_on:
-  #     - backend
-  #   volumes:
-  #     - ./client:/app
-  #     - /app/node_modules
-  #   networks:
-  #     - portal_network
 volumes:
   mysql_data:
     driver: local

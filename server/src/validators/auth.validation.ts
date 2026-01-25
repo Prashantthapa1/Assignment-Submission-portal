@@ -73,6 +73,30 @@ export const refreshTokenSchema = z.object({
     }
 );
 
+export const verifyEmailSchema = z.object({
+    body: z.object({
+        token: z.string().min(1, "Token is required")
+    })
+});
+
+export const forgotPasswordSchema = z.object({
+    body: z.object({
+        email: z.string().email("Invalid email format")
+            .transform((email) => email.toLowerCase().trim()),
+    })
+});
+
+export const resetPasswordSchema = z.object({
+    body: z.object({
+        token: z.string().min(1, "Token is required"),
+        newPassword: passwordSchema,
+        confirmPassword: z.string().min(1, "Confirm password is required")
+    }).refine((data) => data.newPassword === data.confirmPassword, {
+        message: "Passwords do not match",
+        path: ["confirmPassword"]
+    })
+});
+
 export type registerInput = z.infer<typeof registerSchema>['body'];
 export type loginInput = z.infer<typeof loginSchema>['body'];
 export type updatePasswordSchema = z.infer<typeof changeCurrentPassword>['body'];

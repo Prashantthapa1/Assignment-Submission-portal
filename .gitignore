@@ -4,6 +4,7 @@ node_modules/
 
 # Environment variables
 .env
+.env.example
 .env.local
 .env.development.local
 .env.test.local
@@ -111,3 +112,5 @@ dist/
 
 # Test files
 test-validation.js
+test_register.js
+test_zod.js

@@ -13,6 +13,7 @@ export interface Assignment{
     grace_period_days: number;
     status: AssignmentStatus;
     teacher_id: string;
+    grades_published: boolean;
 
     file_url: string | null;
     file_public_id: string | null;
@@ -33,6 +34,7 @@ export interface AssignmentSummary {
     status: AssignmentStatus;
     teacher_id: string;
     teacher_name: string;
+    grades_published: boolean;
     has_file: boolean;
     due_date: Date;
     is_overdue: boolean;

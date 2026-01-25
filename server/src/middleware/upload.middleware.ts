@@ -12,19 +12,18 @@ const ALLOWED_MIME_TYPES = {
         'application/x-zip-compressed',
         'application/x-rar-compressed',
         'text/plain',
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
     ],
     submissions: [
         'application/pdf',
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/zip',
         'application/x-zip-compressed',
         'application/x-rar-compressed',
-        'text/plain',
-        'image/jpeg',
-        'image/png',
-        'image/webp',
     ],
     images: [
         'image/jpeg',
@@ -35,8 +34,8 @@ const ALLOWED_MIME_TYPES = {
 };
 
 const ALLOWED_FORMATS = {
-    assignments: ['doc', 'docs', 'pdf', 'xlsx', 'zip', 'rar', 'txt'],
-    submissions: ['doc', 'docx', 'pdf', 'zip', 'png', 'jpeg', 'webp'],
+    assignments: ['doc', 'docx', 'pdf', 'xlsx', 'zip', 'rar', 'txt', 'jpeg', 'png', 'webp'],
+    submissions: ['doc', 'docx', 'pdf', 'zip'],
     images: ['jpeg', 'png', 'webp'],
 };
 

@@ -28,10 +28,7 @@ export default function LoginPage() {
     return (
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-center min-h-[calc(100vh-12rem)]">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading...</p>
-          </div>
+          <Loading />
         </div>
       </div>
     );

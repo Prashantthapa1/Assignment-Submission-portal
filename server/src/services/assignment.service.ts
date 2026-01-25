@@ -3,8 +3,14 @@ import { AssignmentFilters, AssignmentSummary, AssignmentWithTeacher, CreateAssi
 import { PaginatedResult } from "@/types/common.types";
 import { UserRole } from "@/types/user.types";
 import { ApiError } from "@/utils/ApiError";
-import { deleteAssignmentFile, getDownloadUrl, uploadAssignmentFile } from "@/utils/cloudinary.utils";
+import { deleteAssignmentFile, uploadAssignmentFile } from "@/utils/cloudinary.utils";
 import { isDateInFuture } from "@/utils/date.utils";
+import { submissionRepository } from "@/repositories/submission.repository";
+import axios from "axios";
+import { Readable } from "stream";
+import { emailQueue } from "@/jobs/queues/email.queue";
+import { authRepository } from "@/repositories/authRepository";
+import { redisService } from "@/services/redis.services";
 
 class AssignmentService {
 
@@ -78,6 +84,7 @@ class AssignmentService {
         const result = await assignmentRepository.getAssignmentWithTeacher(assignment_id);
         if(!result) throw ApiError.internal("Failed to upload file");
         
+        await redisService.del(`assignment:${assignment_id}`);
         return result;
     }
 
@@ -86,7 +93,16 @@ class AssignmentService {
         user_id: string,
         user_role: string,
     ): Promise<AssignmentWithTeacher> => {
-        const assignment = await assignmentRepository.getAssignmentWithTeacher(assignment_id);
+        const cacheKey = `assignment:${assignment_id}`;
+        let assignment: AssignmentWithTeacher | null = await redisService.get<AssignmentWithTeacher>(cacheKey);
+
+        if(!assignment){
+            assignment = await assignmentRepository.getAssignmentWithTeacher(assignment_id);
+            if(assignment) {
+                await redisService.set(cacheKey, assignment, 600); // 10 minutes
+            }
+        }
+
         if(!assignment) {
             throw ApiError.notFound("Assignment with given id not found");
         }
@@ -124,7 +140,13 @@ class AssignmentService {
     getMyStats = async (
         teacher_id: string
     ): Promise<TeacherStats> => {
-        return await assignmentRepository.getMyStats(teacher_id);
+        const cacheKey = `teacher:stats:${teacher_id}`;
+        const cached = await redisService.get<TeacherStats>(cacheKey);
+        if(cached) return cached;
+
+        const stats = await assignmentRepository.getMyStats(teacher_id);
+        await redisService.set(cacheKey, stats, 60); // 1 minute cache
+        return stats;
     }
 
     updateAssignment = async (
@@ -157,6 +179,7 @@ class AssignmentService {
         if(!updatedAssignment) {
             throw ApiError.internal("Failed to retrieve updated assignment");
         }
+        await redisService.del(`assignment:${assignment_id}`);
         return updatedAssignment;
     }
 
@@ -189,6 +212,28 @@ class AssignmentService {
         if(!updatedAssignment) {
             throw ApiError.internal("Failed to retrieve update assignment");
         }
+
+        await redisService.del(`assignment:${assignment_id}`);
+
+        try {
+            const students = await authRepository.findAllStudents();
+            students.forEach(student => {
+                emailQueue.add('assignment_published', {
+                    type: 'assignment_published',
+                    to: student.email,
+                    name: student.name,
+                    payload: {
+                        assignment_id: updatedAssignment.id,
+                        assignment_title: updatedAssignment.title,
+                        due_date: new Date(updatedAssignment.due_date).toLocaleDateString()
+                    }
+                });
+            });
+        } catch (error) {
+            console.error("Failed to queue assignment published emails", error);
+            // Don't throw error here, as assignment is already published
+        }
+
         return updatedAssignment;
     };
 
@@ -215,6 +260,7 @@ class AssignmentService {
         if(!updated) {
             throw ApiError.internal("Failed to retrieve update assignment");
         }
+        await redisService.del(`assignment:${assignment_id}`);
         return updated;
     }
 
@@ -241,6 +287,7 @@ class AssignmentService {
         if(!updated) {
             throw ApiError.internal("Failed to retrieve updated assignment");
         }
+        await redisService.del(`assignment:${assignment_id}`);
         return updated;
     }
 
@@ -265,6 +312,7 @@ class AssignmentService {
         if(!deleted){
             throw ApiError.internal("Failed to delete assignment");
         }
+        await redisService.del(`assignment:${assignment_id}`);
         return deleted;
     }
 
@@ -300,7 +348,58 @@ class AssignmentService {
             throw ApiError.internal("Failed to retrieve updated assignment");
         }
 
+        await redisService.del(`assignment:${assignment_id}`);
         return updated;
+    }
+
+    publishGrades = async (
+        assignment_id: string,
+        user_id: string,
+        user_role: UserRole
+    ): Promise<void> => {
+        const assignment = await assignmentRepository.getAssignmentById(assignment_id);
+        if(!assignment) {
+            throw ApiError.notFound("Assignment not found");
+        }
+
+        if(assignment.grades_published) {
+            throw ApiError.badRequest("Grades are already published for this assignment");
+        }
+
+        if(assignment.status !== 'closed') {
+            throw ApiError.badRequest("You cannot publish grades for an assignment that is not closed");
+        }
+
+        await this.checkPermission(user_id, assignment_id, user_role);
+
+        const stats = await submissionRepository.getAssignmentStats(assignment_id);
+        if(stats.submitted_count !== stats.graded_count) {
+             throw ApiError.badRequest("All final submissions must be graded before publishing grades");
+        }
+
+        const isPublished = await assignmentRepository.publishGrades(assignment_id);
+        if(!isPublished) {
+            throw ApiError.internal("Failed to publish grades");
+        }
+
+        await redisService.del(`assignment:${assignment_id}`);
+
+        try {
+            const students = await submissionRepository.getDistinctStudentsForAssignment(assignment_id);
+            students.forEach(student => {
+                 emailQueue.add('grades_published', {
+                    type: 'grades_published',
+                    to: student.email,
+                    name: student.name,
+                    payload: {
+                        assignmentTitle: assignment.title,
+                        assignmentId: assignment.id
+                    }
+                });
+            });
+        } catch (error) {
+           console.error("Failed to queue grades published emails", error);
+        }
     }
 
     // helpers
@@ -324,19 +423,32 @@ class AssignmentService {
         throw ApiError.forbidden("You don't have permission to modify this assignment");
     }
 
-    getDownloadLink = async (
-        assignment_id: string,
-    ): Promise<string | null> => {
+    downloadAssignmentFile = async (assignment_id: string): Promise<{ stream: Readable, filename: string, contentType: string, contentLength?: string, contentEncoding?: string }> => {
         const assignment = await assignmentRepository.getAssignmentById(assignment_id);
-        if(!assignment) {
-            throw ApiError.notFound("Assignment not found");
+        
+        if (!assignment || !assignment.file_url) {
+            throw ApiError.notFound("File not found for this assignment");
         }
 
-        if(!assignment.file_public_id || !assignment.file_name) {
-            return null;
-        }
+        const cloudinaryUrl = assignment.file_url;
+        const filename = assignment.file_name || `assignment-${assignment_id}.pdf`;
 
-        return await getDownloadUrl(assignment.file_public_id, assignment.file_name);
+        try {
+            const response = await axios.get(cloudinaryUrl, {
+                responseType: "stream",
+            });
+
+            return {
+                stream: response.data,
+                filename: filename,
+                contentType: response.headers["content-type"],
+                contentLength: response.headers["content-length"],
+                contentEncoding: response.headers["content-encoding"]
+            };
+        } catch (error) {
+            console.error('Download stream error:', error);
+            throw ApiError.internal("Failed to retrieve file from storage");
+        }
     }
 };
 

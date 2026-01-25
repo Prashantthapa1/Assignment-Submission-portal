@@ -1,13 +1,15 @@
 import app from "./app";
 import { db } from "./config/db.config";
 import { env } from "./config/env.config";
-
+import { initJobs } from "./jobs";
 
 const PORT = parseInt(env.PORT, 10);
 
 const startServer = async (): Promise<void> => {
     try{
         await db.testConnection();
+
+        initJobs();
 
         app.listen(PORT, () => {
             console.log(`

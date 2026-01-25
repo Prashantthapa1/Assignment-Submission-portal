@@ -4,6 +4,8 @@ import { UserWithoutPassword } from "@/types/user.types";
 import { ApiError } from "@/utils/ApiError";
 import { generateTokens, verifyRefreshToken } from "@/utils/jwt.utils";
 import { comparePassword, hashPassword } from "@/utils/password.utils";
+import { tokenRepository } from "@/repositories/token.repository";
+import { emailQueue } from "@/jobs/queues/email.queue";
 
 class AuthService {
     async register (userData: RegisterUserDTO):Promise<AuthResponse> {
@@ -18,9 +20,55 @@ class AuthService {
             password: userData.password,
         });
 
+        // Generate verification token and send email
+        const tokenData = await tokenRepository.create({
+            user_id: user.id,
+            type: 'email_verification'
+        });
+
+        await emailQueue.add('verify_email', {
+            type: 'verify_email',
+            to: user.email,
+            name: user.name,
+            payload: { token: tokenData.token }
+        });
+
         const tokens = this.generateUserTokens( user.id, user.email, user.role );
         return { user, tokens }
     };
+
+    async forgotPassword(email: string): Promise<void> {
+        const user = await authRepository.findByEmail(email);
+        if(!user) return; // Silent return for security
+
+        const tokenData = await tokenRepository.create({
+            user_id: user.id,
+            type: 'password_reset'
+        });
+
+        await emailQueue.add('reset_password', {
+            type: 'reset_password',
+            to: user.email,
+            name: user.name,
+            payload: { token: tokenData.token }
+        });
+    }
+
+    async verifyEmail(token: string): Promise<void> {
+        const tokenRecord = await tokenRepository.verifyAndConsume(token, 'email_verification');
+        if(!tokenRecord) {
+            throw ApiError.badRequest("Invalid or expired verification token");
+        }
+        await authRepository.verifyUser(tokenRecord.user_id);
+    }
+
+    async resetPassword(token: string, newPassword: string): Promise<void> {
+        const tokenRecord = await tokenRepository.verifyAndConsume(token, 'password_reset');
+        if(!tokenRecord) {
+            throw ApiError.badRequest("Invalid or expired reset token");
+        }
+        await authRepository.updatePassword(tokenRecord.user_id, newPassword);
+    }
 
     async login(loginData: LoginUserDTO): Promise<AuthResponse> {
         const user = await authRepository.findByEmail(loginData.email);
@@ -31,6 +79,10 @@ class AuthService {
         const checkPassword = await comparePassword(loginData.password, user.password);
         if(!checkPassword){
             throw ApiError.badRequest("Invalid Credentials");
+        }
+
+        if(!user.is_verified) {
+            throw ApiError.badRequest("Please verify your email before logging in.");
         }
         
         const { password, ...userWithoutPassword } = user;

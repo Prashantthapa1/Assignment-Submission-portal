@@ -1,10 +1,13 @@
 
+import { emailQueue } from "@/jobs/queues/email.queue";
 import { assignmentRepository } from "@/repositories/assignment.repository";
+import axios from "axios";
+import { Readable } from "stream";
 import { submissionRepository } from "@/repositories/submission.repository";
 import { PaginatedResult } from "@/types/common.types";
 import { UserRole } from "@/types/user.types";
 import { ApiError } from "@/utils/ApiError";
-import { deleteSubmissionFile, getDownloadUrl, uploadSubmissionFile, getFileExtension } from "@/utils/cloudinary.utils";
+import { deleteSubmissionFile, uploadSubmissionFile, getFileExtension } from "@/utils/cloudinary.utils";
 import { getDeadlineInfo } from "@/utils/date.utils";
 import { 
   AssignmentSubmissionStats,
@@ -82,6 +85,18 @@ class SubmissionService {
       if(!submissionWithDetails) {
           throw ApiError.internal("Failed to retrieve submission details");
       }
+
+      await emailQueue.add('submission_received', {
+        type: 'submission_received',
+        to: submissionWithDetails.student_email,
+        name: submissionWithDetails.student_name,
+        payload: {
+          assignmentTitle: submissionWithDetails.assignment_title,
+          attemptNumber: submissionWithDetails.attempt_number,
+          submittedAt: new Date(submissionWithDetails.created_at).toLocaleString()
+        }
+      });
+
       return submissionWithDetails;
     }
 
@@ -244,18 +259,14 @@ class SubmissionService {
       throw ApiError.forbidden("You don't have access to view submissions");
     }
 
-    getDownloadLink = async (
+    downloadSubmissionFile = async (
       submission_id: string,
       user_id: string,
-      user_role: UserRole
-    ): Promise<string | null> => {
+      user_role: string
+    ): Promise<{ stream: Readable, filename: string, contentType: string, contentLength?: string, contentEncoding?: string }> => {
       const submission = await submissionRepository.findById(submission_id);
       if(!submission) {
         throw ApiError.notFound("Submission not found");
-      }
-
-      if(!submission.file_public_id || !submission.file_name) {
-        return null;
       }
 
       if(user_role === 'student' && submission.student_id !== user_id) {
@@ -269,12 +280,26 @@ class SubmissionService {
         }
       }
 
-      const extension = getFileExtension(submission.file_name);
-      // Cloudinary treats PDF as image when uploaded as auto
-      const isImage = ['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(extension);
-      const resourceType = isImage ? 'image' : 'raw';
+      if (!submission.file_url) {
+        throw ApiError.notFound("File not found for this submission");
+      }
 
-      return await getDownloadUrl(submission.file_public_id, submission.file_name, resourceType);
+      try {
+          const response = await axios.get(submission.file_url, {
+              responseType: "stream",
+          });
+
+          return {
+              stream: response.data,
+              filename: submission.file_name || `submission-${submission_id}`,
+              contentType: response.headers["content-type"],
+              contentLength: response.headers["content-length"],
+              contentEncoding: response.headers["content-encoding"]
+          };
+      } catch (error) {
+          console.error('Download stream error:', error);
+          throw ApiError.internal("Failed to retrieve file from storage");
+      }
     }
 
 };

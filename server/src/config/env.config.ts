@@ -13,6 +13,7 @@ const envSchema = z.object({
     DB_NAME: z.string(),
     DB_USER: z.string(),
     DB_PASS: z.string(), 
+    DB_SSL: z.string().default('false'),
     
     // JWT SECRET
     JWT_SECRET: z.string().min(32),
@@ -27,14 +28,19 @@ const envSchema = z.object({
     SMTP_SECURE: z.string().optional(),
     SMTP_USER: z.string(),
     SMTP_PASS: z.string(),
-    EMAIL_FROM_NAME: z.string().default('Assignment Porta'),
+    EMAIL_FROM_NAME: z.string().default('Assignment Portal'),
     EMAIL_FROM_ADDRESS: z.string().email(),
+    CLIENT_URL: z.string().url(),
 
     // Cloudinary
     CLOUDINARY_CLOUD_NAME: z.string(),
     CLOUDINARY_API_KEY: z.string(),
     CLOUDINARY_API_SECRET: z.string(),
     CLOUDINARY_FOLDER: z.string().default('assignment-portal'),
+
+    REDIS_HOST: z.string(),
+    REDIS_PORT: z.string(),
+    REDIS_TLS: z.string().default('false'),
 
     CORS_ORIGIN: z.string(),
 

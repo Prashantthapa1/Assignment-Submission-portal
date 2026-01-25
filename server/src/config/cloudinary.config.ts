@@ -20,8 +20,8 @@ export const CLOUDINARY_SETTINGS = {
         avatar: `${env.CLOUDINARY_FOLDER}/avatars`,
     },
     allowedFormats: {
-        assignments: ['pdf', 'doc', 'docs', 'xlsx', 'zip', 'rar'],
-        submissions: ['pdf', 'doc', 'docs', 'xlsx', 'zip', 'rar'],
+        assignments: ['pdf', 'doc', 'docx', 'xlsx', 'zip', 'rar'],
+        submissions: ['pdf', 'doc', 'docx', 'xlsx', 'zip', 'rar'],
         avatars: ['jpeg', 'jpg', 'png', 'webp']
     },
     maxFileSize: {

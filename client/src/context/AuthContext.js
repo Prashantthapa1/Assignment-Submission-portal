@@ -68,14 +68,14 @@ export const AuthProvider = ({ children }) => {
           }
         } catch (error) {
           // If backend verification fails, clear local data
-          console.error('[Auth] Backend verification failed:', error);
+          // console.error('[Auth] Backend verification failed:', error);
           setUser(null);
           setIsAuthenticated(false);
           removeLocalStorage(USER_KEY);
         }
       }
     } catch (error) {
-      console.error('[Auth] Initialization failed:', error);
+      // console.error('[Auth] Initialization failed:', error);
       setUser(null);
       setIsAuthenticated(false);
       removeLocalStorage(USER_KEY);
@@ -118,7 +118,7 @@ export const AuthProvider = ({ children }) => {
 
       throw new Error('Login failed');
     } catch (error) {
-      console.error('[Auth] Login failed:', error);
+      // console.error('[Auth] Login failed:', error);
       throw error;
     } 
     // finally {
@@ -138,28 +138,18 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.register(userData);
 
       if (response.success && response.data && response.data.user) {
-        const newUser = response.data.user;
         
-        // Update state (Auto-login)
-        setUser(newUser);
-        setIsAuthenticated(true);
-        
-        // Store in localStorage
-        setLocalStorage(USER_KEY, newUser);
-        
-        // Redirect to dashboard
-        router.push(ROUTES.DASHBOARD);
-        
+        // NO AUTO Login - Require email verification
         return {
           success: true,
-          message: SUCCESS_MESSAGES.REGISTER,
-          data: newUser,
+          message: "Registration successful! Please check your email to verify your account.",
+          data: response.data.user,
         };
       }
 
       throw new Error('Registration failed');
     } catch (error) {
-      console.error('[Auth] Registration failed:', error);
+      // console.error('[Auth] Registration failed:', error);
       throw error;
     } 
     // finally {
@@ -192,7 +182,7 @@ export const AuthProvider = ({ children }) => {
         message: SUCCESS_MESSAGES.LOGOUT,
       };
     } catch (error) {
-      console.error('[Auth] Logout error:', error);
+      // console.error('[Auth] Logout error:', error);
       
       // Even if backend fails, clear local state
       setUser(null);
@@ -227,7 +217,7 @@ export const AuthProvider = ({ children }) => {
         return response.data.user;
       }
     } catch (error) {
-      console.error('[Auth] Failed to refresh user:', error);
+      // console.error('[Auth] Failed to refresh user:', error);
       throw error;
     }
   };
@@ -251,6 +241,14 @@ export const AuthProvider = ({ children }) => {
     return allowedRoles.includes(user.role);
   };
 
+  const forgotPassword = async (email) => {
+    return await authAPI.forgotPassword(email);
+  };
+
+  const resetPassword = async (token, newPassword, confirmPassword) => {
+    return await authAPI.resetPassword(token, newPassword, confirmPassword);
+  };
+
   // Initialize auth on mount
   useEffect(() => {
     initializeAuth();
@@ -268,6 +266,8 @@ export const AuthProvider = ({ children }) => {
     refreshUser,
     hasRole,
     canAccess,
+    forgotPassword,
+    resetPassword
   };
 
   return (

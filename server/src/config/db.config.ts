@@ -20,7 +20,8 @@ class Database {
             // make sure that unlimited requests can be queud. Prevenets error when many requests come at once.
             queueLimit: 0,
             // max no. of connection in the pool at any time, Controls resource usage prevent overloading of db.
-            connectionLimit: 10
+            connectionLimit: 10,
+            ssl: env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined
         });
     };
 

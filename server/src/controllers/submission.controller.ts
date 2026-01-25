@@ -130,23 +130,35 @@ class SubmissionController {
         );
     });
 
-    getDownloadLink = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    downloadFile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
         const submission_id = req.params.id;
         const user_id = req.user!.id;
         const user_role = req.user!.role as UserRole;
 
-        const link = await submissionService.getDownloadLink(
+        const { stream, filename, contentType, contentLength, contentEncoding } = await submissionService.downloadSubmissionFile(
             submission_id,
             user_id,
             user_role
         );
 
-        res.status(200).json(
-            ApiResponse.success(
-                { link },
-                "Download link generated successfully",
-            ),
+        res.setHeader(
+            "Content-Disposition",
+            `attachment; filename="${filename}"`
         );
+
+        if (contentType) {
+            res.setHeader("Content-Type", contentType);
+        }
+
+        if (contentLength) {
+            res.setHeader("Content-Length", contentLength);
+        }
+
+        if (contentEncoding) {
+            res.setHeader("Content-Encoding", contentEncoding);
+        }
+
+        stream.pipe(res);
     });
 
     deleteSubmission = asyncHandler(async (req: Request, res: Response): Promise<void> => {

@@ -12,7 +12,7 @@ router.use(authenticate);
 router.get(
     '/:id/download',
     validate(validateIdSchema),
-    submissionController.getDownloadLink
+    submissionController.downloadFile
 );
 
 router.use(authorize('admin', 'teacher'));

@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { useAuth } from '../../hooks/useAuth';
 import { isValidEmail, validatePassword, validateName } from '../../lib/utils/helpers';
 import { ROUTES } from '../../lib/utils/constants';
+import Input from '../common/Input';
+import Button from '../common/Button';
 
 export const RegisterForm = () => {
   const { register, loading } = useAuth();
@@ -100,10 +102,18 @@ export const RegisterForm = () => {
     try {
       setIsSubmitting(true);
       
-      await register(formData);
-      // Navigation handled by register method in AuthContext
+      const response = await register(formData);
+      
+      // If registration successful, show success message and clear form (or redirect to login)
+      if (response && response.success) {
+         setApiError(''); // clear any errors
+         // Optional: You might want to set a success state here to show a different UI
+         alert(response.message); // Simple feedback for now
+         // router.push(ROUTES.LOGIN); // Should rely on user clicking "Proceed to Login" or auto redirect
+         window.location.href = ROUTES.LOGIN;
+      }
+
     } catch (error) {
-      console.error('[RegisterForm] Registration error:', error);
       // Extract error message from different possible formats
       let errorMessage = 'Registration failed. Please try again.';
       
@@ -140,135 +150,66 @@ export const RegisterForm = () => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Name Field */}
-          <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-              Full Name
-            </label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 transition-colors text-gray-700 ${
-                errors.name
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
-              }`}
-              placeholder="John Doe"
-              disabled={isSubmitting}
-            />
-            {errors.name && (
-              <p className="mt-1 text-sm text-red-600">{errors.name}</p>
-            )}
-          </div>
+          <Input
+            label="Full Name"
+            id="name"
+            name="name"
+            value={formData.name}
+            onChange={handleChange}
+            placeholder="John Doe"
+            disabled={isSubmitting}
+            error={errors.name}
+          />
 
           {/* Email Field */}
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-              Email Address
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 transition-colors text-gray-700 ${
-                errors.email
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
-              }`}
-              placeholder="your.email@example.com"
-              disabled={isSubmitting}
-            />
-            {errors.email && (
-              <p className="mt-1 text-sm text-red-600">{errors.email}</p>
-            )}
-          </div>
+          <Input
+            label="Email Address"
+            id="email"
+            name="email"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="your.email@example.com"
+            disabled={isSubmitting}
+            error={errors.email}
+          />
 
           {/* Password Field */}
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-              Password
-            </label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 transition-colors text-gray-700 ${
-                errors.password
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
-              }`}
-              placeholder="Minimum 6 characters"
-              disabled={isSubmitting}
-            />
-            {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password}</p>
-            )}
-          </div>
+          <Input
+            label="Password"
+            id="password"
+            name="password"
+            type="password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Minimum 6 characters"
+            disabled={isSubmitting}
+            error={errors.password}
+          />
 
           {/* Confirm Password Field */}
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-              Confirm Password
-            </label>
-            <input
-              type="password"
-              id="confirmPassword"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 transition-colors text-gray-700 ${
-                errors.confirmPassword
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
-              }`}
-              placeholder="Re-enter your password"
-              disabled={isSubmitting}
-            />
-            {errors.confirmPassword && (
-              <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>
-            )}
-          </div>
+          <Input
+            label="Confirm Password"
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            placeholder="Re-enter your password"
+            disabled={isSubmitting}
+            error={errors.confirmPassword}
+          />
 
           {/* Submit Button */}
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting || loading}
-            className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+            isLoading={isSubmitting || loading}
+            className="w-full py-3"
+            size="lg"
           >
-            {isSubmitting || loading ? (
-              <span className="flex items-center justify-center">
-                <svg
-                  className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                Registering...
-              </span>
-            ) : (
-              'Register'
-            )}
-          </button>
+            {isSubmitting || loading ? 'Registering...' : 'Register'}
+          </Button>
         </form>
 
         {/* Login Link */}

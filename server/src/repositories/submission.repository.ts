@@ -4,6 +4,8 @@ import { db } from "@/config/db.config";
 import { RowDataPacket } from "mysql2";
 import { generateUUID } from "@/utils/uuid.utils";
 import { PaginatedResult } from "@/types/common.types";
+import { User } from "@/types/user.types";
+
 
 const MAX_ATTEMPTS = 3;
 
@@ -69,11 +71,15 @@ class SubmissionRepository extends BaseRepository<Submission> {
             status,
             student_id,
             is_final,
+            search,
             page = 1,
             limit = 10,
             sort_by = 'created_at',
             sort_order = 'DESC'
         } = filters;
+
+        const pageNum = Number(page);
+        const limitNum = Number(limit);
 
         const conditions: string[] = ['s.assignment_id=?'];
         const params: unknown[] = [assignment_id];
@@ -88,9 +94,14 @@ class SubmissionRepository extends BaseRepository<Submission> {
             params.push(student_id);
         }
 
-        if(is_final) {
+        if(is_final !== undefined) {
             conditions.push('s.is_final=?');
-            params.push(is_final);
+            params.push(String(is_final) === 'true' ? 1 : 0);
+        }
+
+        if (search) {
+             conditions.push('(u.name LIKE ? OR u.email LIKE ?)');
+             params.push(`%${search}%`, `%${search}%`);
         }
 
         const whereClause = ` WHERE ${conditions.join(' AND ')}`;
@@ -99,12 +110,12 @@ class SubmissionRepository extends BaseRepository<Submission> {
         const safeSortBy = sortFields.includes(sort_by) ? sort_by : 'created_at';
         const safeSortOrder = sort_order === 'ASC' ? 'ASC' : 'DESC';
 
-        const countSql = `SELECT COUNT(*) AS total FROM submissions s ${whereClause}`;
-        const countRows = await db.query<(RowDataPacket & ({ total: number }))[]>(countSql, [assignment_id]);
+        const countSql = `SELECT COUNT(*) AS total FROM submissions s INNER JOIN users u ON s.student_id = u.id ${whereClause}`;
+        const countRows = await db.query<(RowDataPacket & ({ total: number }))[]>(countSql, params);
         const total = countRows[0].total;
 
-        const offset = (page - 1) * limit;
-        const totalPages = Math.ceil(total / limit);
+        const offset = (pageNum - 1) * limitNum;
+        const totalPages = Math.ceil(total / limitNum);
 
         const sql = `
           SELECT 
@@ -113,6 +124,7 @@ class SubmissionRepository extends BaseRepository<Submission> {
             a.title AS assignment_title,
             s.student_id,
             u.name AS student_name,
+            u.email AS student_email,
             s.attempt_number,
             s.status,
             s.is_final,
@@ -130,7 +142,7 @@ class SubmissionRepository extends BaseRepository<Submission> {
 
         const rows = await db.query<(SubmissionSummary & RowDataPacket)[]>(
             sql,
-            [ ...params, limit, offset ]
+            [ ...params, limitNum, offset ]
         );
 
         const submissions = rows.map(row => ({
@@ -144,11 +156,11 @@ class SubmissionRepository extends BaseRepository<Submission> {
             data: submissions,
             pagination: {
                 total: total,
-                page: page,
-                limit: limit,
+                page: pageNum,
+                limit: limitNum,
                 totalPages: totalPages,
-                hasPrev: page > 1,
-                hasNext: page < totalPages
+                hasPrev: pageNum > 1,
+                hasNext: pageNum < totalPages
             },
         };
     }
@@ -179,9 +191,21 @@ class SubmissionRepository extends BaseRepository<Submission> {
         student_id: string
     ): Promise<Submission[]> {
         const sql = `
-            SELECT s.* FROM submissions s 
-            WHERE assignment_id=? AND student_id=? 
-            ORDER BY attempt_number DESC
+            SELECT 
+                s.*,
+                CASE 
+                    WHEN a.grades_published = 1 THEN g.score 
+                    ELSE NULL 
+                END AS grade,
+                CASE 
+                    WHEN a.grades_published = 1 THEN g.feedback 
+                    ELSE NULL 
+                END AS feedback
+            FROM submissions s 
+            JOIN assignments a ON s.assignment_id = a.id
+            LEFT JOIN grades g ON s.id = g.submission_id
+            WHERE s.assignment_id=? AND s.student_id=? 
+            ORDER BY s.attempt_number DESC
         `;
         return await db.query<(Submission & RowDataPacket)[]>(sql, [assignment_id, student_id]);
     };    
@@ -316,6 +340,17 @@ class SubmissionRepository extends BaseRepository<Submission> {
 
         const rows = await db.query<(SubmissionWithDetails & RowDataPacket)[]>(sql, [submission_id]);
         return rows[0] || null;
+    }
+
+    async getDistinctStudentsForAssignment(assignment_id: string): Promise<User[]> {
+        const sql = `
+            SELECT DISTINCT u.id, u.name, u.email, u.role, u.password, u.created_at, u.is_verified
+            FROM users u
+            INNER JOIN submissions s ON s.student_id = u.id
+            WHERE s.assignment_id = ?
+        `;
+        const rows = await db.query<(User & RowDataPacket)[]>(sql, [assignment_id]);
+        return rows;
     }
 
 }

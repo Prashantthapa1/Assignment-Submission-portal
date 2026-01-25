@@ -68,7 +68,38 @@ class AuthController {
 
         const user = await authService.getCurrentUser(id);
 
-        res.status(200).json(ApiResponse.success({ user }, "Profile retrieved successfully"));
+        res.status(200).json(
+            ApiResponse.success({ user }, "Profile retrieved successfully"));
+    });
+
+    verifyEmail = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { token } = req.body;
+        
+        if (!token) {
+            throw new Error("Token is required");
+        }
+
+        await authService.verifyEmail(token);
+
+        res.status(200).json(
+            ApiResponse.success(null, "Email verified successfully")
+        );
+    });
+
+    forgotPassword = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { email } = req.body;
+        await authService.forgotPassword(email);
+        res.status(200).json(
+            ApiResponse.success(null, "If an account exists, a password reset link has been sent")
+        );
+    });
+
+    resetPassword = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+        const { token, newPassword } = req.body;
+        await authService.resetPassword(token, newPassword);
+        res.status(200).json(
+            ApiResponse.success(null, "Password reset successfully")
+        );
     });
 
     refreshToken = asyncHandler(async (req: Request, res: Response): Promise<void> => {

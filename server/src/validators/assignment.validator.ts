@@ -4,7 +4,9 @@ export const uuidSchema = z.string().uuid("Valid id is required");
 export const titleSchema = z.string().min(1, "Title must be provided").trim();
 export const descriptionSchema = z.string().trim().optional();
 
-export const maxScoreSchema = z.number().max(1000, "Score must not be greater than 1000").default(100);
+export const maxScoreSchema = z.coerce.number().max(1000, "Score must not be greater than 1000").default(100);
+export const gracePeriodSchema = z.coerce.number().min(0, "Grace period must be positive").default(0);
+
 export const dueDateSchema = z
         .string()
         .datetime({ message: "Future date must be in ISO 8601 format"})
@@ -22,7 +24,8 @@ export const createAssignmentSchema = z.object({
         title: titleSchema,
         description: descriptionSchema,
         max_score: maxScoreSchema,
-        due_date: dueDateSchema
+        due_date: dueDateSchema,
+        grace_period_days: gracePeriodSchema
     }),
 });
 
@@ -31,7 +34,8 @@ export const updateAssignmentSchema = z.object({
         title: titleSchema.optional(),
         description: descriptionSchema.optional(),
         max_score: maxScoreSchema.optional(),
-        due_date: dueDateSchema.optional()
+        due_date: dueDateSchema.optional(),
+        grace_period_days: gracePeriodSchema.optional()
     }).refine((data) => Object.keys(data).length > 0, {
         message: "Please provide atleast one field to update",
         path: ["updateAssignment"]

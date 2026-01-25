@@ -15,9 +15,9 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
         const id = generateUUID();
         const sql = `
             INSERT INTO assignments (
-                id, title, description, max_score, due_date, status, teacher_id
+                id, title, description, max_score, due_date, status, teacher_id, grace_period_days
             )
-            VALUES(?, ?, ?, ?, ?, ?, ?)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         await db.execute(sql, [
@@ -27,7 +27,8 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             data.max_score || 100,
             new Date(data.due_date),
             'draft',
-            teacher_id
+            teacher_id,
+            data.grace_period_days || 7
         ]);
 
         const assignment = await this.getAssignmentById(id);
@@ -35,6 +36,12 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             throw new Error("Failed create assignment");
         }
         return assignment;
+    }
+
+    async publishGrades (assignment_id: string): Promise<boolean> {
+        const sql = 'UPDATE assignments SET grades_published=TRUE WHERE id=?';
+        const result = await db.execute(sql, [assignment_id]);
+        return result.affectedRows > 0;
     }
 
     // get
@@ -76,6 +83,10 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             sort_order = 'DESC'
         } = filters;
 
+        // Convert page and limit to numbers
+        const pageNum = Number(page) || 1;
+        const limitNum = Number(limit) || 10;
+
         const conditions: string[] = [];
         const params: unknown[] = [];
 
@@ -90,7 +101,7 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
         }
 
         if(search) {
-            conditions.push('a.title LIKE ? OR a.description LIKE ?');
+            conditions.push('(a.title LIKE ? OR a.description LIKE ?)');
             const searchPattern = `%${search}%`;
             params.push(searchPattern, searchPattern);
         }
@@ -105,9 +116,8 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             params.push(due_after);
         }
 
-        if(is_overdue === true) {
-            conditions.push('a.due_date < NOW() AND status=?');
-            params.push(is_overdue);
+        if(is_overdue === true || String(is_overdue) === 'true') {
+            conditions.push('a.due_date < NOW()');
         }
 
         const whereClause = conditions.length > 0 
@@ -127,10 +137,10 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             ${whereClause}
         `;
 
-        const countRows = await db.query<(RowDataPacket & ({ total: number }))[]>(countSql, [params]);
+        const countRows = await db.query<(RowDataPacket & ({ total: number }))[]>(countSql, params);
         const total = countRows[0]?.total || 0;
 
-        const offset = (page - 1) * limit;
+        const offset = (pageNum - 1) * limitNum;
         const sql = `
             SELECT
               a.id,
@@ -153,7 +163,7 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
 
         const rows = await db.query<(AssignmentSummary & RowDataPacket)[]>(
             sql,
-            [...params, limit, offset]
+            [...params, limitNum, offset]
         );
 
         const assignments = rows.map(row => ({
@@ -162,17 +172,17 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             is_overdue: Boolean(row.is_overdue)
         }));
 
-        const totalPages = Math.ceil(total / limit);
+        const totalPages = Math.ceil(total / limitNum);
 
         return {
             data: assignments,
             pagination: {
-                page,
-                limit,
+                page: pageNum,
+                limit: limitNum,
                 total,
                 totalPages,
-                hasNext: page < totalPages,
-                hasPrev: page > 1
+                hasNext: pageNum < totalPages,
+                hasPrev: pageNum > 1
             },
         };
     };
@@ -195,9 +205,9 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
         const sql = `
             SELECT 
                 COUNT(*) as total,
-                SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0) as draft,
-                SUM(CASE WHEN status = 'published' THEN 1 ELSE 0) as published,
-                SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0) as closed
+                SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft,
+                SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published,
+                SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) as closed
             FROM assignments 
             WHERE teacher_id=?
         `;
@@ -206,14 +216,14 @@ class AssignmentRepository extends BaseRepository<Assignment | null> {
             total: number,
             draft: number,
             published: number,
-            closedd: number
+            closed: number
         })[]>(sql, [teacher_id]);
 
         return {
             total: Number(stats[0].total) || 0,
             draft: Number(stats[0].draft) || 0,
             published: Number(stats[0].published) || 0,
-            closed: Number(stats[0].closedd) || 0
+            closed: Number(stats[0].closed) || 0
         };
     };
 

@@ -41,6 +41,12 @@ class AuthRepository extends BaseRepository<User> {
         return rows[0] || null;
     };
 
+    async findAllStudents(): Promise<User[]> {
+        const sql = `SELECT * FROM ${this.tableName} WHERE role='student'`;
+        const rows = await db.query<(User & RowDataPacket)[]>(sql);
+        return rows;
+    }
+
     async updateUser(id: string, data: UpdateUserDTO): Promise<UserWithoutPassword | null> {
         let fields: string[] = [];
         let values: unknown[] = [];
@@ -64,8 +70,6 @@ class AuthRepository extends BaseRepository<User> {
 
         const sql = `UPDATE users SET ${fields.join(', ')} WHERE id=?`;
 
-        // ...values spread out the array meaning: 
-        // values = [1,2,3,4]; then ...values = 1,2,3,4
         await db.execute(sql, [...values, id]);
         return this.findByIdWithoutPassword(id);
     }
@@ -77,10 +81,19 @@ class AuthRepository extends BaseRepository<User> {
         return result.affectedRows > 0;
     }
 
-    async findAllPaginated(userFilter: UserFilters):Promise<PaginatedResult<UserWithoutPassword>> {
-        const { role, search, page=1, limit=10 } = userFilter;
+    async verifyUser(id: string): Promise<boolean> {
+        const sql = `
+         UPDATE users
+           SET is_verified = TRUE, email_verified_at = CURRENT_TIMESTAMP 
+           WHERE id=?`;
+        const result = await db.execute(sql, [id]);
+        return result.affectedRows > 0;
+    }
 
-        const conditions: string[] = [];
+    async findAllPaginated(userFilter: UserFilters):Promise<PaginatedResult<UserWithoutPassword>> {
+        const { role, search, page=1, limit=10, sortBy='created_at', sortOrder='DESC' } = userFilter;
+
+        const conditions: string[] = ['is_verified=TRUE'];
         const params: unknown[] = [];
 
         if(role) {
@@ -89,7 +102,7 @@ class AuthRepository extends BaseRepository<User> {
         };
 
         if(search) {
-            conditions.push('name LIKE ? OR email LIKE ?');
+            conditions.push('(name LIKE ? OR email LIKE ?)');
             const searchPattern = `%${search}%`;
             params.push(searchPattern, searchPattern);
         };
@@ -106,11 +119,16 @@ class AuthRepository extends BaseRepository<User> {
         const offset = (pageNum - 1) * limitNum;
         const totalPages = Math.ceil(total/limitNum);
 
+        // Validate sort column to prevent SQL injection
+        const validSortColumns = ['name', 'email', 'created_at'];
+        const sortColumn = validSortColumns.includes(sortBy as string) ? sortBy : 'created_at';
+        const sortDirection = sortOrder === 'ASC' ? 'ASC' : 'DESC';
+
         const sql = `
             SELECT id, name, email, role, created_at, modified_at
             FROM users
             ${whereClause}
-            ORDER BY created_at DESC
+            ORDER BY ${sortColumn} ${sortDirection}
             LIMIT ? OFFSET ?
         `;
 

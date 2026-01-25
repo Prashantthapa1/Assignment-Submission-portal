@@ -66,6 +66,14 @@ export const refreshToken = () => {
   return post(API_ENDPOINTS.AUTH.REFRESH_TOKEN);
 };
 
+export const forgotPassword = (email) => {
+    return post('/auth/forgot-password', { email });
+};
+
+export const resetPassword = (token, newPassword, confirmPassword) => {
+    return post('/auth/reset-password', { token, newPassword, confirmPassword });
+};
+
 /**
  * Verify if user is authenticated
  * Checks by fetching profile
@@ -88,6 +96,8 @@ const authAPI = {
   changePassword,
   refreshToken,
   verifyAuth,
+  forgotPassword,
+  resetPassword
 };
 
 export default authAPI;

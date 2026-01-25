@@ -1,7 +1,7 @@
 import { authController } from '@/controllers/auth.controller';
 import { authenticate, verifyResourceOwnership } from '@/middleware/auth.middleware';
 import { validate } from '@/middleware/validate.middleware';
-import { changeCurrentPassword, loginSchema, refreshTokenSchema, registerSchema } from '@/validators/auth.validation';
+import { changeCurrentPassword, forgotPasswordSchema, loginSchema, refreshTokenSchema, registerSchema, resetPasswordSchema, verifyEmailSchema } from '@/validators/auth.validation';
 import { Router } from 'express';
 
 const router  = Router();
@@ -14,6 +14,21 @@ router.post('/register',
 router.post('/login',
     validate(loginSchema),
     authController.login
+);
+
+router.post('/verify-email',
+    validate(verifyEmailSchema),
+    authController.verifyEmail
+);
+
+router.post('/forgot-password',
+    validate(forgotPasswordSchema),
+    authController.forgotPassword
+);
+
+router.post('/reset-password',
+    validate(resetPasswordSchema),
+    authController.resetPassword
 );
 
 // refresh Token - doesn't need authentication

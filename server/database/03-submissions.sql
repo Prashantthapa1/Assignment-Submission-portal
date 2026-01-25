@@ -16,6 +16,8 @@ CREATE TABLE submissions (
     -- Status tracking
     status ENUM('submitted', 'late', 'graded') DEFAULT 'submitted',
     is_final BOOLEAN DEFAULT TRUE,
+
+    grace_period_days INT DEFAULT 7,
     
     -- Timestamps
     submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

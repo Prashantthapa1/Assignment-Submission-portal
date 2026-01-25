@@ -84,14 +84,14 @@ export const formatErrorMessage = (error) => {
 
   const { status, data } = error.response;
 
+  // Validation errors - Prioritize detailed errors
+  if (data?.errors && Array.isArray(data.errors) && data.errors.length > 0) {
+    return data.errors.map(err => err.message || err.msg).join('. '); 
+  }
+
   // Use backend error message if available
   if (data?.message) {
     return data.message;
-  }
-
-  // Validation errors
-  if (data?.errors && Array.isArray(data.errors)) {
-    return data.errors.map(err => err.message || err.msg).join(', ');
   }
 
   // Default messages based on status code

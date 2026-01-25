@@ -21,6 +21,28 @@ export interface CloudinaryUploadResponse {
     resource_type: string;
 };
 
+
+export const getMimeType = (fileName: string): string => {
+    const ext = getFileExtension(fileName);
+    const mimeTypes: Record<string, string> = {
+        'pdf': 'application/pdf',
+        'doc': 'application/msword',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xls': 'application/vnd.ms-excel',
+        'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'ppt': 'application/vnd.ms-powerpoint',
+        'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'zip': 'application/zip',
+        'rar': 'application/x-rar-compressed',
+        'txt': 'text/plain',
+        'csv': 'text/csv',
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+    };
+    return mimeTypes[ext] || 'application/octet-stream';
+};
+
 export const UPloadToCloudinary = async (
     fileBuffer: Buffer,
     original_name: string,
@@ -31,7 +53,7 @@ export const UPloadToCloudinary = async (
         file_name,
         max_fileSize,
         allowed_formats,
-        resource_type = 'auto'
+        resource_type = 'raw'
     } = options;
 
     if(max_fileSize && fileBuffer.length > max_fileSize) {
@@ -43,8 +65,9 @@ export const UPloadToCloudinary = async (
         throw ApiError.badRequest(`Invalid file extension. Allowed extensions ${allowed_formats.join(', ')}`);
     };
 
+    const mimeType = getMimeType(original_name);
     const base64String = fileBuffer.toString('base64');
-    const dataURI = `data:application/octet-stream;base64,${base64String}`;
+    const dataURI = `data:${mimeType};base64,${base64String}`;
 
     const file_public_id = generatePublicID(file_name || original_name);
 
@@ -53,9 +76,6 @@ export const UPloadToCloudinary = async (
             folder,
             public_id: file_public_id,
             resource_type: resource_type,
-
-            use_filename: true,
-            unique_filename: true,
             overwrite: false
         });
 
@@ -64,7 +84,7 @@ export const UPloadToCloudinary = async (
             file_name: original_name,
             file_public_id: result.public_id,
             file_size: result.bytes,
-            format: result.format || fileExtension,
+            format: result.format,
             resource_type: result.resource_type
         };
     } catch (err) {
@@ -110,14 +130,21 @@ const deleteFromCloudinary = async (
     }
 
     try {
-        const result = await cloudinary.uploader.destroy(file_public_id, {
+        // Try deleting with provided resource_type
+        let result = await cloudinary.uploader.destroy(file_public_id, {
             resource_type,
-            invalidate: true // ivalidate cdn cache i.e Content Delivery Network 
+            invalidate: true 
         });
 
-        if(result.result === 'ok') {
-            console.log("File deleted successfully");
-            return true;
+        if(result.result === 'ok') return true;
+
+        // If 'raw' failed (or not found), and we suspect it might be 'image' (e.g. PDF uploaded as auto), try 'image'
+        if (resource_type === 'raw' && result.result === 'not found') {
+             result = await cloudinary.uploader.destroy(file_public_id, {
+                resource_type: 'image',
+                invalidate: true 
+            });
+            if(result.result === 'ok') return true;
         }
 
         if(result.result === 'not found') {
@@ -125,7 +152,7 @@ const deleteFromCloudinary = async (
             return true;
         };
 
-        console.warn(`Failed to delete ${file_public_id} with resource type: ${resource_type}`);
+        console.warn(`Failed to delete ${file_public_id}`);
         return false;
     } catch(err) {
         console.warn("Error occurred", err);
@@ -137,6 +164,7 @@ const deleteFromCloudinary = async (
 export const deleteAssignmentFile = async (
     public_id: string
 ): Promise<boolean> => {
+    // Default to 'raw' but deleteFromCloudinary will fallback to 'image' if needed
     return deleteFromCloudinary(public_id, 'raw');
 }
 
@@ -147,20 +175,20 @@ export const deleteSubmissionFile = async(
 }
 
 export const getDownloadUrl = async (
-    file_public_id: string, 
+    file_public_id: string,
     file_name: string,
-    resource_type: ResourceType = "raw"
+    resource_type = 'raw'
 ): Promise<string> => {
-    if(!file_public_id){
-        console.warn("Public id is required");
-    }
 
-    const attachmentFlag = file_name ? `attachment:${file_name}` : 'attachment';
+    if (!file_public_id) {
+        throw new Error("Public id is required");
+    }
 
     return cloudinary.url(file_public_id, {
         secure: true,
         resource_type: resource_type,
-        flags: attachmentFlag,
+        sign_url: true,
+        attachment: file_name,
     });
 };
 

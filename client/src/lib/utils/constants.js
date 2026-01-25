@@ -20,6 +20,28 @@ export const API_ENDPOINTS = {
     BASE: '/users',
     BY_ID: (id) => `/users/${id}`,
   },
+  DASHBOARD: {
+    STATS: '/dashboard/stats',
+  },
+  ASSIGNMENTS: {
+    BASE: '/assignments',
+    CREATE: '/assignments/create',
+    BY_ID: (id) => `/assignments/${id}`,
+    SUBMIT: (id) => `/assignments/${id}/submit`,
+    ATTEMPT_INFO: (id) => `/assignments/${id}/attempt-info`,
+    SUBMISSIONS: (id) => `/assignments/${id}/submissions`,
+    STATS: (id) => `/assignments/${id}/submissions/stats`,
+  },
+  SUBMISSIONS: {
+    BASE: '/submissions',
+    BY_ID: (id) => `/submissions/${id}`,
+    DOWNLOAD: (id) => `/submissions/${id}/download`,
+  },
+  GRADES: {
+    MY_GRADES: '/grades/my',
+    BY_SUBMISSION: (id) => `/grades/submission/${id}`,
+    SUBMIT: (id) => `/grades/submission/${id}`, // POST to create | PATCH to update
+  },
 };
 
 // User Roles
@@ -89,7 +111,10 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   PROFILE: '/profile',
   USERS: '/users',
+  REPORTS: '/reports',
   STUDENTS: '/students',
+  ASSIGNMENTS: '/assignments',
+  CREATE_ASSIGNMENT: '/assignments/create',
 };
 
 // Protected Routes (require authentication)
@@ -98,6 +123,8 @@ export const PROTECTED_ROUTES = [
   ROUTES.PROFILE,
   ROUTES.USERS,
   ROUTES.STUDENTS,
+  ROUTES.ASSIGNMENTS,
+  ROUTES.CREATE_ASSIGNMENT,
 ];
 
 // Public Routes (accessible without authentication)

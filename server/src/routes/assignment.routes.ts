@@ -58,6 +58,13 @@ router.post(
     assignmentController.uploadFile
 );
 
+// download file
+router.get(
+    '/:id/download',
+    validate(getAssignmentSchema),
+    assignmentController.downloadFile
+);
+
 // publish assignment
 router.patch(
     '/:id/publish',
@@ -148,6 +155,15 @@ router.get(
     '/:id/attempt-info',
     authorize('student'),
     submissionController.getAttemptInfo
+);
+
+// ------------- GRADES --------------
+// publish grades
+router.patch(
+    '/:id/publish-grades',
+    authorize("admin", "teacher"),
+    validate(getAssignmentSchema),
+    assignmentController.publishGrades
 );
 
 export default router;
