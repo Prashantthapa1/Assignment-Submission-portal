@@ -11,8 +11,8 @@ const USE_SECURE_COOKIE = env.COOKIE_SECURE === 'true';
 const COOKIE_OPTIONS = {
     httpOnly: true,
     secure: USE_SECURE_COOKIE,
-    sameSite: isProduction ? 'strict' : 'lax',
-    maxAge: 7 * 60 * 60 * 1000 
+    sameSite: isProduction ? 'none' : 'lax', // Use 'none' for cross-domain (Render backend -> Vercel frontend)
+    maxAge: 7 * 24 * 60 * 60 * 1000 
 } as const;
 
 const ACCESS_COOKIE_OPTIONS ={
