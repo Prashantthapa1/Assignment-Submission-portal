@@ -1,0 +1,29 @@
+message: 'Connection timeout',
+  code: 'ETIMEDOUT',
+  command: 'CONN',
+  response: undefined,
+  stack: 'Error: Connection timeout\n' +
+    '    at SMTPConnection._formatError (/opt/render/project/src/server/node_modules/nodemailer/lib/smtp-connection/index.js:809:19)\n' +
+    '    at SMTPConnection._onError (/opt/render/project/src/server/node_modules/nodemailer/lib/smtp-connection/index.js:795:20)\n' +
+    '    at Timeout.<anonymous> (/opt/render/project/src/server/node_modules/nodemailer/lib/smtp-connection/index.js:237:22)\n' +
+    '    at listOnTimeout (node:internal/timers:588:17)\n' +
+    '    at process.processTimers (node:internal/timers:523:7)'
+}
+Email job failed: 9 ApiError: Failed to send mail: Connection timeout
+    at ApiError.internal (/opt/render/project/src/server/dist/utils/ApiError.js:45:16)
+    at EmailService.send (/opt/render/project/src/server/dist/services/email.service.js:65:39)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async bullmq_1.Worker.connection [as processFn] (/opt/render/project/src/server/dist/jobs/queues/email.queue.js:36:17)
+    at async /opt/render/project/src/server/node_modules/bullmq/dist/cjs/classes/worker.js:565:32 {
+  errors: [],
+  statusCode: 500,
+  code: 'INTERNAL_ERROR',
+  isOperational: true
+}
+📧 Attempting to send via SMTP to hridayarana2@gmail.com...
+[2026-01-26 09:48:52] DEBUG Sending mail using SMTP (pool)/7.0.12[client:7.0.12]
+[2026-01-26 09:48:52] INFO  [#2] Created new pool resource #2
+[2026-01-26 09:48:52] DEBUG [#2] Assigned message <dd6d9fdc-26c1-85ee-adfa-c8cbcdd8c812@gmail.com> to #2 (1)
+[2026-01-26 09:48:52] DEBUG [ns0uIMV6G70] Resolved smtp.gmail.com as 172.253.63.109 [cache hit]
+Menu
+0 s

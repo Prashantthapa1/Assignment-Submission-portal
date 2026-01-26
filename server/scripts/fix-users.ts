@@ -23,21 +23,14 @@ async function fixUsers() {
 
         // 1. Update all users to be verified
         console.log('\n🔄 Verifying all pending users...');
-        // const [emailVerifiedAt] = await connection.execute(`
-        //             ALTER TABLE users
-        //             ADD COLUMN email_verified_at DATETIME NULL;
-        //     `);
-        // console.log(`added column${(emailVerifiedAt as any)}`);
-        // await connection.execute(`
-        //     INSERT IGNORE INTO users (id, name, email, password, role, is_verified) VALUES 
-        //     ('111', 'Admin', 'prashant@gmail.com', '$2b$12$UjSXWwaeg5mMk35uTwlllO57zSD8weWhyfEvfjS666MsB.eTwa48K', 'admin', TRUE);
-        //     `);
-        const [result] = await connection.query(`
-            UPDATE users 
-            SET is_verified = 1, email_verified_at = NOW() 
-            WHERE is_verified = 0
-        `);
-        console.log(`   ✅ Updated ${(result as any).changedRows} users to Verified status.`);
+        // const [result] = await connection.query(`
+        //     UPDATE users 
+        //     SET is_verified = 1, email_verified_at = NOW() 
+        //     WHERE is_verified = 0
+        // `);
+        await connection.execute(`DELETE FROM users WHERE id='e39f2261-dab0-4a29-b8f0-8e0e23489808'`);
+        // console.log("delet")
+        // console.log(`   ✅ Updated ${(result as any).changedRows} users to Verified status.`);
 
         // 2. Show all users
         console.log('\n👥 Current Users List:');

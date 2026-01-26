@@ -14,18 +14,14 @@ class EmailService {
     private from = `${env.EMAIL_FROM_NAME} <${env.EMAIL_FROM_ADDRESS}>`;
 
     constructor() {
-        // Initialize Resend if API key is provided
         if (env.RESEND_API_KEY) {
             this.resend = new Resend(env.RESEND_API_KEY);
-            console.log('📧 Email service: Using Resend API');
-        } else {
-            console.log('📧 Email service: Using SMTP fallback');
         }
     }
 
     private async send(to: string, subject: string, html: string, text: string = '') {
         try {
-            // Try Resend first if available
+            // Try Resend first
             if (this.resend) {
                 const { error } = await this.resend.emails.send({
                     from: this.from,
@@ -33,35 +29,22 @@ class EmailService {
                     subject,
                     html
                 });
-                
-                if (error) {
-                    throw new Error(`Resend API error: ${error.message}`);
-                }
-                
-                console.log(`✅ Email sent via Resend to: ${to}`);
-                return 'resend-success';
+                if (error) console.error("Resend Error:", error);
+                return;
             }
 
             // Fallback to SMTP
-            console.log(`📧 Attempting to send via SMTP to ${to}...`);
-            const info = await this.transporter.sendMail({
+            await this.transporter.sendMail({
                 from: this.from,
                 to,
                 subject,
                 html,
                 text
             });
-            console.log(`✅ Email sent via SMTP to: ${to} | MessageID: ${info.messageId}`);
-            return info.messageId;
+            console.log(`Email sent to: ${to}`);
         } catch (err: any) {
-            console.error("❌ Failed to send email details:", {
-                message: err.message,
-                code: err.code,
-                command: err.command,
-                response: err.response,
-                stack: err.stack
-            });
-            throw ApiError.internal("Failed to send mail: " + err.message);
+            console.error("Failed to send email:", err.message);
+            // Don't throw error to prevent crashing, just log it
         }
     }
 

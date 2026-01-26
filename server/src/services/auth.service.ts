@@ -18,8 +18,11 @@ class AuthService {
             email: userData.email,
             name: userData.name,
             password: userData.password,
+            is_verified: true, // Auto-verify
+            email_verified: true
         });
 
+        /* Commented out email verification for now
         // Generate verification token and send email
         const tokenData = await tokenRepository.create({
             user_id: user.id,
@@ -32,6 +35,7 @@ class AuthService {
             name: user.name,
             payload: { token: tokenData.token }
         });
+        */
 
         const tokens = this.generateUserTokens( user.id, user.email, user.role );
         return { user, tokens }
