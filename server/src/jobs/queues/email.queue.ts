@@ -4,7 +4,16 @@ import { emailSerice } from "@/services/email.service";
 import { Queue, Worker } from "bullmq";
 
 export const emailQueue = new Queue('email-queue', {
-    connection: redisClient
+    connection: redisClient,
+    defaultJobOptions: {
+        removeOnComplete: true,
+        removeOnFail: false, // Keep failed jobs so we can debug
+        attempts: 3,
+        backoff: {
+            type: 'exponential',
+            delay: 1000,
+        },
+    },
 });
 
 export const startEmailWorker = () => {
@@ -41,6 +50,7 @@ export const startEmailWorker = () => {
 
     worker.on('completed', (job) => console.log(`Email job completed: ${job.id}`));
     worker.on('failed', (job, err) => console.log(`Email job failed: ${job?.id}`, err));
+    worker.on('error', (err) => console.error('Email worker error:', err));
     
     return worker;
 }
