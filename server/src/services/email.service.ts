@@ -1,3 +1,4 @@
+import { Resend } from 'resend';
 import emailConfig from "@/config/email.config";
 import { assignmentPublishTemplate } from "@/templates/emails/assignments/assignment-published.template";
 import { submissionReceivedTemplate } from "@/templates/emails/assignments/submission-received.template";
@@ -9,10 +10,39 @@ import { env } from "@/config/env.config";
 
 class EmailService {
     private transporter = emailConfig.getTransporter();
-    private from = `${env.EMAIL_FROM_NAME} ${env.EMAIL_FROM_ADDRESS}`;
+    private resend?: Resend;
+    private from = `${env.EMAIL_FROM_NAME} <${env.EMAIL_FROM_ADDRESS}>`;
 
-    private async send(to: string, subject: string, html: string, text: string ) {
+    constructor() {
+        // Initialize Resend if API key is provided
+        if (env.RESEND_API_KEY) {
+            this.resend = new Resend(env.RESEND_API_KEY);
+            console.log('📧 Email service: Using Resend API');
+        } else {
+            console.log('📧 Email service: Using SMTP fallback');
+        }
+    }
+
+    private async send(to: string, subject: string, html: string, text: string = '') {
         try {
+            // Try Resend first if available
+            if (this.resend) {
+                const { error } = await this.resend.emails.send({
+                    from: this.from,
+                    to: [to],
+                    subject,
+                    html
+                });
+                
+                if (error) {
+                    throw new Error(`Resend API error: ${error.message}`);
+                }
+                
+                console.log(`✅ Email sent via Resend to: ${to}`);
+                return 'resend-success';
+            }
+
+            // Fallback to SMTP
             const info = await this.transporter.sendMail({
                 from: this.from,
                 to,
@@ -20,9 +50,10 @@ class EmailService {
                 html,
                 text
             });
+            console.log(`✅ Email sent via SMTP to: ${to}`);
             return info.messageId;
         } catch (err) {
-            console.log("Failed to send email", err);
+            console.log("❌ Failed to send email", err);
             throw ApiError.internal("Failed to send mail");
         }
     }

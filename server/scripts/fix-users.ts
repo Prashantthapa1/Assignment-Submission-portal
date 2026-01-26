@@ -28,10 +28,10 @@ async function fixUsers() {
         //             ADD COLUMN email_verified_at DATETIME NULL;
         //     `);
         // console.log(`added column${(emailVerifiedAt as any)}`);
-        await connection.execute(`
-            INSERT IGNORE INTO users (id, name, email, password, role, is_verified) VALUES 
-            ('111', 'Admin', 'prashant@gmail.com', '$2b$12$UjSXWwaeg5mMk35uTwlllO57zSD8weWhyfEvfjS666MsB.eTwa48K', 'admin', TRUE);
-            `);
+        // await connection.execute(`
+        //     INSERT IGNORE INTO users (id, name, email, password, role, is_verified) VALUES 
+        //     ('111', 'Admin', 'prashant@gmail.com', '$2b$12$UjSXWwaeg5mMk35uTwlllO57zSD8weWhyfEvfjS666MsB.eTwa48K', 'admin', TRUE);
+        //     `);
         const [result] = await connection.query(`
             UPDATE users 
             SET is_verified = 1, email_verified_at = NOW() 
@@ -41,7 +41,7 @@ async function fixUsers() {
 
         // 2. Show all users
         console.log('\n👥 Current Users List:');
-        const [rows] = await connection.query('SELECT id, name, email, role, is_verified FROM users');
+        const [rows] = await connection.query('SELECT id, name, email, role, is_verified, email_verified_at FROM users');
         console.table(rows);
 
     } catch (error) {
