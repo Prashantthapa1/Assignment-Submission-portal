@@ -22,6 +22,12 @@ class EmailConfig {
         const provider = (env.EMAIL_PROVIDER || 'custom') as Provider;
         const cfg = PROVIDERS[provider] ?? PROVIDERS.custm;
 
+        console.log(`📧 Initializing Email Config using provider: ${provider}`);
+        console.log(`   Host: ${cfg.host}`);
+        console.log(`   Port: ${cfg.port}`);
+        console.log(`   Secure: ${cfg.secure}`);
+        console.log(`   User: ${env.SMTP_USER ? 'Set' : 'Missing'}`);
+
         this.transporter = nodeMailer.createTransport({
             host: cfg.host,
             port: cfg.port,
@@ -32,7 +38,13 @@ class EmailConfig {
             },
             pool: true,
             maxConnections: 5,
-            maxMessages: 100
+            maxMessages: 100,
+            // Debugging and Timeouts
+            logger: true, // Log to console
+            debug: true,  // Include debug info
+            connectionTimeout: 10000, 
+            greetingTimeout: 10000,
+            socketTimeout: 10000,
         });
     };
 

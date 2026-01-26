@@ -43,6 +43,7 @@ class EmailService {
             }
 
             // Fallback to SMTP
+            console.log(`📧 Attempting to send via SMTP to ${to}...`);
             const info = await this.transporter.sendMail({
                 from: this.from,
                 to,
@@ -50,11 +51,17 @@ class EmailService {
                 html,
                 text
             });
-            console.log(`✅ Email sent via SMTP to: ${to}`);
+            console.log(`✅ Email sent via SMTP to: ${to} | MessageID: ${info.messageId}`);
             return info.messageId;
-        } catch (err) {
-            console.log("❌ Failed to send email", err);
-            throw ApiError.internal("Failed to send mail");
+        } catch (err: any) {
+            console.error("❌ Failed to send email details:", {
+                message: err.message,
+                code: err.code,
+                command: err.command,
+                response: err.response,
+                stack: err.stack
+            });
+            throw ApiError.internal("Failed to send mail: " + err.message);
         }
     }
 
