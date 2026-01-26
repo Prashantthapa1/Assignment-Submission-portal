@@ -27,7 +27,7 @@ const TeacherAssignmentsTable = ({ assignments }) => {
                                 <tr key={assignment.id} className="hover:bg-gray-50">
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="text-sm font-medium text-gray-900">{assignment.title}</div>
-                                        <div className="text-xs text-gray-500 truncate max-w-[200px]">{assignment.description}</div>
+                                        <div className="text-xs text-gray-500 truncate max-w-50">{assignment.description}</div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 

@@ -84,9 +84,9 @@ class AuthService {
             throw ApiError.badRequest("Invalid Credentials");
         }
 
-        if(!user.is_verified) {
-            throw ApiError.badRequest("Please verify your email before logging in.");
-        }
+        // if(!user.is_verified) {
+        //     throw ApiError.badRequest("Please verify your email before logging in.");
+        // }
         
         const { password, ...userWithoutPassword } = user;
 

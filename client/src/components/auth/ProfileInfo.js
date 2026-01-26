@@ -15,12 +15,12 @@ const ProfileInfo = ({ user }) => {
             <div className="p-6">
                 <div className="flex flex-col md:flex-row md:items-start gap-6">
                     {/* Avatar/Initials */}
-                    <div className="flex-shrink-0 flex items-center justify-center w-24 h-24 bg-blue-100 text-blue-600 rounded-full text-3xl font-bold border-4 border-white shadow-sm">
+                    <div className="shrink-0 flex items-center justify-center w-24 h-24 bg-blue-100 text-blue-600 rounded-full text-3xl font-bold border-4 border-white shadow-sm">
                         {user.name ? user.name.charAt(0).toUpperCase() : '?'}
                     </div>
                     
                     {/* User Details */}
-                    <div className="flex-grow space-y-4">
+                    <div className="grow space-y-4">
                         <div>
                             <h3 className="text-2xl font-bold text-gray-900">{user.name}</h3>
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 mt-1">

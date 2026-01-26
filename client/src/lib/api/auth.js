@@ -96,8 +96,8 @@ const authAPI = {
   changePassword,
   refreshToken,
   verifyAuth,
-  forgotPassword,
-  resetPassword
+  // forgotPassword,
+  // resetPassword
 };
 
 export default authAPI;

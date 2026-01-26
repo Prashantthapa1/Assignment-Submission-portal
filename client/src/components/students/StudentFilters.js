@@ -13,7 +13,7 @@ const StudentFilters = ({ filters, onFilterChange, onSearch, loading }) => {
     return (
         <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
             <div className="flex flex-col md:flex-row gap-4 items-end">
-                <div className="flex-grow">
+                <div className="grow">
                     <Input
                         label="Search Students"
                         name="search"
