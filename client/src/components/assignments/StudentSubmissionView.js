@@ -118,7 +118,7 @@ export default function StudentSubmissionView({
                                         className="w-full px-4 py-2 border rounded-md text-gray-900 bg-white"
                                     />
                                     <p className="text-xs text-gray-500 mt-1">
-                                        Allowed formats: doc, docx, pdf, xlsx, zip, rar, txt, jpeg, png, webp. Max size: 10MB
+                                        Allowed formats: doc, docx, pdf, xlsx, zip, rar. Max size: 10MB
                                     </p>
                                 </div>
                                 
@@ -164,7 +164,13 @@ export default function StudentSubmissionView({
                     </div>
                 ) : (
                     <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 text-yellow-800 text-sm">
-                        The due date has passed or the assignment is closed.
+                        {assignment?.status !== 'published' ? (
+                            <span>Assignment is not accepting submissions (Status: {assignment?.status || 'Unknown'}).</span>
+                        ) : (
+                            <span>The due date has passed or the assignment is closed. 
+                                (Due: {new Date(assignment?.due_date).toLocaleDateString()})
+                            </span>
+                        )}
                     </div>
                 )
             )}

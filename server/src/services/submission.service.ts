@@ -159,9 +159,13 @@ class SubmissionService {
         const attempt_info = await submissionRepository.getAttemptInfo(assignment_id, student_id);
         const deadline_info = getDeadlineInfo(assignment.due_date, assignment.grace_period_days);
 
+        const canSubmitNow = attempt_info.can_submit && deadline_info.canSubmit && assignment.status === 'published';
+        
+        console.log(`[SubmissionCheck] AssignID: ${assignment_id}, StudentID: ${student_id}, Status: ${assignment.status}, CanSubmitRepo: ${attempt_info.can_submit}, DeadlineCanSubmit: ${deadline_info.canSubmit} (Due: ${assignment.due_date}, Grace: ${assignment.grace_period_days}), Result: ${canSubmitNow}`);
+
         return {
           ...attempt_info,
-          can_submit_now: attempt_info.can_submit && deadline_info.canSubmit && assignment.status === 'published',
+          can_submit_now: canSubmitNow,
         };
     }
 
