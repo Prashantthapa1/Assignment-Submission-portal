@@ -28,14 +28,17 @@ async function fixUsers() {
         //     SET is_verified = 1, email_verified_at = NOW() 
         //     WHERE is_verified = 0
         // `);
-        await connection.execute(`DELETE FROM users WHERE id='e39f2261-dab0-4a29-b8f0-8e0e23489808'`);
+        // await connection.execute(`DELETE FROM users WHERE id='e39f2261-dab0-4a29-b8f0-8e0e23489808'`);
         // console.log("delet")
         // console.log(`   ✅ Updated ${(result as any).changedRows} users to Verified status.`);
 
         // 2. Show all users
         console.log('\n👥 Current Users List:');
-        const [rows] = await connection.query('SELECT id, name, email, role, is_verified, email_verified_at FROM users');
-        console.table(rows);
+        // const [rows] = await connection.query('SELECT id, name, email, role, is_verified, email_verified_at FROM users');
+        // console.table(rows);
+        await connection.query(`ALTER TABLE assignments ADD COLUMN grades_published BOOLEAN DEFAULT FALSE`);
+        const [assignmenttable] = await connection.query('SELECT title, due_date, status, grace_period_days, grades_published FROM assignments');
+        console.table(assignmenttable);
 
     } catch (error) {
         console.error('❌ Error:', error);

@@ -63,6 +63,13 @@ class Database {
             return true;
         } catch (err) {
             console.error("Database connection failed", err);
+            console.error("Connection Details:", {
+                host: env.DB_HOST,
+                port: env.DB_PORT,
+                user: env.DB_USER,
+                database: env.DB_NAME,
+                ssl: env.DB_SSL
+            });
             return false;
         };
     };

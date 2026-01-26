@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS assignments (
     max_score INT DEFAULT 100,
     status ENUM('draft', 'published', 'closed') DEFAULT 'draft',
     grace_period_days INT DEFAULT 7,
+    grades_published BOOLEAN DEFAULT FALSE,
 
     file_url VARCHAR(500) NULL,
     file_public_id VARCHAR(255) NULL,

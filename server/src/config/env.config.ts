@@ -1,7 +1,38 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
+import path from 'path';
 
+// Load .env file
 dotenv.config();
+
+// Helper to Select Variables based on NODE_ENV
+const getEnvVar = (key: string) => {
+    const isDev = process.env.NODE_ENV === 'development';
+    
+    // In Development: Prefer KEY_DEV, fallback to KEY
+    if (isDev && process.env[`${key}_DEV`]) return process.env[`${key}_DEV`];
+
+    // In Production: Prefer KEY_PROD, fallback to KEY
+    if (!isDev && process.env[`${key}_PROD`]) return process.env[`${key}_PROD`];
+
+    return process.env[key];
+};
+
+// create a proxy or modified process.env for validation
+const config = {
+    ...process.env,
+    // Database overrides
+    DB_HOST: getEnvVar('DB_HOST'),
+    DB_PORT: getEnvVar('DB_PORT'),
+    DB_NAME: getEnvVar('DB_NAME'),
+    DB_USER: getEnvVar('DB_USER'),
+    DB_PASS: getEnvVar('DB_PASS'),
+    DB_SSL: getEnvVar('DB_SSL'),
+    // Redis Overrides (if needed)
+    REDIS_HOST: getEnvVar('REDIS_HOST'),
+    REDIS_PORT: getEnvVar('REDIS_PORT'), 
+    REDIS_PASSWORD: getEnvVar('REDIS_PASSWORD'),
+};
 
 const envSchema = z.object({
     PORT: z.string().default('3000'),
@@ -51,7 +82,7 @@ const envSchema = z.object({
 
 // safe parse returns an object which has success property(true/false)
 // And the parsed data or error details. 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema.safeParse(config);
 
 if(!parsed.success) {
     console.log("Failed to parse environment variables...");
