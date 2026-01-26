@@ -138,12 +138,16 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.register(userData);
 
       if (response.success && response.data && response.data.user) {
+        // Auto Login on Registration (tokens are set in cookies by backend)
+        const user = response.data.user;
+        setUser(user);
+        setIsAuthenticated(true);
+        setLocalStorage(USER_KEY, user);
         
-        // NO AUTO Login - Require email verification
         return {
           success: true,
-          message: "Registration successful! Please check your email to verify your account.",
-          data: response.data.user,
+          message: "Registration successful! Loading dashboard...",
+          data: user,
         };
       }
 

@@ -7,6 +7,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
 import { isValidEmail, validatePassword, validateName } from '../../lib/utils/helpers';
 import { ROUTES } from '../../lib/utils/constants';
@@ -15,6 +16,7 @@ import Button from '../common/Button';
 
 export const RegisterForm = () => {
   const { register, loading } = useAuth();
+  const router = useRouter();
   
   // Form state
   const [formData, setFormData] = useState({
@@ -108,7 +110,8 @@ export const RegisterForm = () => {
       if (response && response.success) {
          setApiError(''); 
          alert("Registration successful! Logging you in...");
-         window.location.href = ROUTES.DASHBOARD;
+         // Use router.push for client-side navigation to preserve state
+         router.push(ROUTES.DASHBOARD);
       }
 
     } catch (error) {

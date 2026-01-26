@@ -18,8 +18,8 @@ class AuthRepository extends BaseRepository<User> {
         const passwordHashed = await hashPassword(data.password);
 
         const sql = `
-                INSERT INTO users (id, name, email, password, role, created_at)
-                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP )
+                INSERT INTO users (id, name, email, password, role, is_verified, created_at)
+                VALUES (?, ?, ?, ?, ?, TRUE, CURRENT_TIMESTAMP )
         `;
 
         await db.execute(sql, [
