@@ -5,7 +5,7 @@ import { ApiError } from "@/utils/ApiError";
 import { generateTokens, verifyRefreshToken } from "@/utils/jwt.utils";
 import { comparePassword, hashPassword } from "@/utils/password.utils";
 import { tokenRepository } from "@/repositories/token.repository";
-import { emailQueue } from "@/jobs/queues/email.queue";
+// import { emailQueue } from "@/jobs/queues/email.queue";
 
 class AuthService {
     async register (userData: RegisterUserDTO):Promise<AuthResponse> {
@@ -18,8 +18,7 @@ class AuthService {
             email: userData.email,
             name: userData.name,
             password: userData.password,
-            is_verified: true, // Auto-verify
-            email_verified: true
+            // is_verified: true, // Auto-verify
         });
 
         /* Commented out email verification for now
@@ -50,12 +49,12 @@ class AuthService {
             type: 'password_reset'
         });
 
-        await emailQueue.add('reset_password', {
-            type: 'reset_password',
-            to: user.email,
-            name: user.name,
-            payload: { token: tokenData.token }
-        });
+        // await emailQueue.add('reset_password', {
+        //     type: 'reset_password',
+        //     to: user.email,
+        //     name: user.name,
+        //     payload: { token: tokenData.token }
+        // });
     }
 
     async verifyEmail(token: string): Promise<void> {

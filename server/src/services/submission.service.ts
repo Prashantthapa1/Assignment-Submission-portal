@@ -1,5 +1,5 @@
 
-import { emailQueue } from "@/jobs/queues/email.queue";
+// import { emailQueue } from "@/jobs/queues/email.queue";
 import { assignmentRepository } from "@/repositories/assignment.repository";
 import axios from "axios";
 import { Readable } from "stream";
@@ -86,16 +86,16 @@ class SubmissionService {
           throw ApiError.internal("Failed to retrieve submission details");
       }
 
-      await emailQueue.add('submission_received', {
-        type: 'submission_received',
-        to: submissionWithDetails.student_email,
-        name: submissionWithDetails.student_name,
-        payload: {
-          assignmentTitle: submissionWithDetails.assignment_title,
-          attemptNumber: submissionWithDetails.attempt_number,
-          submittedAt: new Date(submissionWithDetails.created_at).toLocaleString()
-        }
-      });
+      // await emailQueue.add('submission_received', {
+      //   type: 'submission_received',
+      //   to: submissionWithDetails.student_email,
+      //   name: submissionWithDetails.student_name,
+      //   payload: {
+      //     assignmentTitle: submissionWithDetails.assignment_title,
+      //     attemptNumber: submissionWithDetails.attempt_number,
+      //     submittedAt: new Date(submissionWithDetails.created_at).toLocaleString()
+      //   }
+      // });
 
       return submissionWithDetails;
     }

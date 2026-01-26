@@ -22,14 +22,14 @@ const envSchema = z.object({
     JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
 
     // Mail
-    EMAIL_PROVIDER: z.enum(['gmail', 'outlook', 'mailtrap', 'custom']).default('custom'),
-    SMTP_HOST: z.string().optional(),
-    SMTP_PORT: z.string().optional(),
-    SMTP_SECURE: z.string().optional(),
-    SMTP_USER: z.string().optional(),
-    SMTP_PASS: z.string().optional(),
-    EMAIL_FROM_NAME: z.string().default('Assignment Portal'),
-    EMAIL_FROM_ADDRESS: z.string().email(),
+    // EMAIL_PROVIDER: z.enum(['gmail', 'outlook', 'mailtrap', 'custom']).default('custom'),
+    // SMTP_HOST: z.string().optional(),
+    // SMTP_PORT: z.string().optional(),
+    // SMTP_SECURE: z.string().optional(),
+    // SMTP_USER: z.string().optional(),
+    // SMTP_PASS: z.string().optional(),
+    // EMAIL_FROM_NAME: z.string().default('Assignment Portal'),
+    // EMAIL_FROM_ADDRESS: z.string().email(),
     CLIENT_URL: z.string().url(),
 
     // Cloudinary

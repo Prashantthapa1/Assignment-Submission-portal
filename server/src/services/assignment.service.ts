@@ -8,7 +8,7 @@ import { isDateInFuture } from "@/utils/date.utils";
 import { submissionRepository } from "@/repositories/submission.repository";
 import axios from "axios";
 import { Readable } from "stream";
-import { emailQueue } from "@/jobs/queues/email.queue";
+// import { emailQueue } from "@/jobs/queues/email.queue";
 import { authRepository } from "@/repositories/authRepository";
 import { redisService } from "@/services/redis.services";
 
@@ -217,18 +217,18 @@ class AssignmentService {
 
         try {
             const students = await authRepository.findAllStudents();
-            students.forEach(student => {
-                emailQueue.add('assignment_published', {
-                    type: 'assignment_published',
-                    to: student.email,
-                    name: student.name,
-                    payload: {
-                        assignment_id: updatedAssignment.id,
-                        assignment_title: updatedAssignment.title,
-                        due_date: new Date(updatedAssignment.due_date).toLocaleDateString()
-                    }
-                });
-            });
+            // students.forEach(student => {
+            //     emailQueue.add('assignment_published', {
+            //         type: 'assignment_published',
+            //         to: student.email,
+            //         name: student.name,
+            //         payload: {
+            //             assignment_id: updatedAssignment.id,
+            //             assignment_title: updatedAssignment.title,
+            //             due_date: new Date(updatedAssignment.due_date).toLocaleDateString()
+            //         }
+            //     });
+            // });
         } catch (error) {
             console.error("Failed to queue assignment published emails", error);
             // Don't throw error here, as assignment is already published
@@ -386,17 +386,17 @@ class AssignmentService {
 
         try {
             const students = await submissionRepository.getDistinctStudentsForAssignment(assignment_id);
-            students.forEach(student => {
-                 emailQueue.add('grades_published', {
-                    type: 'grades_published',
-                    to: student.email,
-                    name: student.name,
-                    payload: {
-                        assignmentTitle: assignment.title,
-                        assignmentId: assignment.id
-                    }
-                });
-            });
+            // students.forEach(student => {
+            //      emailQueue.add('grades_published', {
+            //         type: 'grades_published',
+            //         to: student.email,
+            //         name: student.name,
+            //         payload: {
+            //             assignmentTitle: assignment.title,
+            //             assignmentId: assignment.id
+            //         }
+            //     });
+            // });
         } catch (error) {
            console.error("Failed to queue grades published emails", error);
         }
