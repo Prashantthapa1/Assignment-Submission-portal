@@ -104,13 +104,11 @@ export const RegisterForm = () => {
       
       const response = await register(formData);
       
-      // If registration successful, show success message and clear form (or redirect to login)
+      // If registration successful, redirect to dashboard immediately
       if (response && response.success) {
-         setApiError(''); // clear any errors
-         // Optional: You might want to set a success state here to show a different UI
-         alert(response.message); // Simple feedback for now
-         // router.push(ROUTES.LOGIN); // Should rely on user clicking "Proceed to Login" or auto redirect
-         window.location.href = ROUTES.LOGIN;
+         setApiError(''); 
+         alert("Registration successful! Logging you in...");
+         window.location.href = ROUTES.DASHBOARD;
       }
 
     } catch (error) {

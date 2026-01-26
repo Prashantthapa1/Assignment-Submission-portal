@@ -93,7 +93,7 @@ class AuthRepository extends BaseRepository<User> {
     async findAllPaginated(userFilter: UserFilters):Promise<PaginatedResult<UserWithoutPassword>> {
         const { role, search, page=1, limit=10, sortBy='created_at', sortOrder='DESC' } = userFilter;
 
-        const conditions: string[] = ['is_verified=TRUE'];
+        const conditions: string[] = [];
         const params: unknown[] = [];
 
         if(role) {

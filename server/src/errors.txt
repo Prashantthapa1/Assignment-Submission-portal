@@ -1,4 +1,16 @@
-message: 'Connection timeout',
+
+📧 Attempting to send via SMTP to jack@gmail.com...
+[2026-01-26 10:04:49] DEBUG Sending mail using SMTP (pool)/7.0.12[client:7.0.12]
+[2026-01-26 10:04:49] INFO  [#8] Created new pool resource #8
+[2026-01-26 10:04:49] DEBUG [#8] Assigned message <97e57b07-eb18-e712-6d46-2e652fcc1c6c@gmail.com> to #8 (1)
+[2026-01-26 10:04:49] DEBUG [kQOqKwr66dw] Resolved smtp.gmail.com as 172.253.115.109 [cache hit]
+[2026-01-26 10:04:59] ERROR [kQOqKwr66dw] Connection timeout
+[2026-01-26 10:04:59] ERROR [#8] Pool Error for #8: Connection timeout
+[2026-01-26 10:04:59] ERROR Send Error: Connection timeout
+[2026-01-26 10:04:59] DEBUG [kQOqKwr66dw] Closing connection to the server using "destroy"
+[2026-01-26 10:04:59] INFO  [#8] Connection #8 was closed
+❌ Failed to send email details: {
+  message: 'Connection timeout',
   code: 'ETIMEDOUT',
   command: 'CONN',
   response: undefined,
@@ -9,7 +21,7 @@ message: 'Connection timeout',
     '    at listOnTimeout (node:internal/timers:588:17)\n' +
     '    at process.processTimers (node:internal/timers:523:7)'
 }
-Email job failed: 9 ApiError: Failed to send mail: Connection timeout
+Email job failed: 11 ApiError: Failed to send mail: Connection timeout
     at ApiError.internal (/opt/render/project/src/server/dist/utils/ApiError.js:45:16)
     at EmailService.send (/opt/render/project/src/server/dist/services/email.service.js:65:39)
     at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
@@ -20,10 +32,8 @@ Email job failed: 9 ApiError: Failed to send mail: Connection timeout
   code: 'INTERNAL_ERROR',
   isOperational: true
 }
-📧 Attempting to send via SMTP to hridayarana2@gmail.com...
-[2026-01-26 09:48:52] DEBUG Sending mail using SMTP (pool)/7.0.12[client:7.0.12]
-[2026-01-26 09:48:52] INFO  [#2] Created new pool resource #2
-[2026-01-26 09:48:52] DEBUG [#2] Assigned message <dd6d9fdc-26c1-85ee-adfa-c8cbcdd8c812@gmail.com> to #2 (1)
-[2026-01-26 09:48:52] DEBUG [ns0uIMV6G70] Resolved smtp.gmail.com as 172.253.63.109 [cache hit]
-Menu
-0 s
+📧 Attempting to send via SMTP to jack@gmail.com...
+[2026-01-26 10:05:02] DEBUG Sending mail using SMTP (pool)/7.0.12[client:7.0.12]
+[2026-01-26 10:05:02] INFO  [#9] Created new pool resource #9
+[2026-01-26 10:05:02] DEBUG [#9] Assigned message <4d948c38-1134-a7ac-72e6-224e6921fbb9@gmail.com> to #9 (1)
+[2026-01-26 10:05:02]

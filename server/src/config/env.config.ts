@@ -28,7 +28,6 @@ const envSchema = z.object({
     SMTP_SECURE: z.string().optional(),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
-    RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM_NAME: z.string().default('Assignment Portal'),
     EMAIL_FROM_ADDRESS: z.string().email(),
     CLIENT_URL: z.string().url(),
